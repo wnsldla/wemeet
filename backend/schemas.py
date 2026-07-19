@@ -1,0 +1,130 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+GuidelineType = Literal["do", "dont", "extra"]
+DetectionMethod = Literal[
+    "rule_based", "ocr", "asr", "vision_ai", "multimodal_ai", "human_review"
+]
+ItemStatus = Literal["PASS", "FAIL", "HUMAN_REVIEW"]
+
+
+class CampaignCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    brand_name: str = Field(min_length=1, max_length=200)
+    product_name: str = Field(min_length=1, max_length=200)
+
+
+class CampaignRead(CampaignCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    created_at: datetime
+
+
+class GuidelineNormalizeRequest(BaseModel):
+    raw_guideline_text: str = Field(min_length=1)
+
+
+class CampaignGuidelineUpdate(BaseModel):
+    raw_guideline_text: str
+
+
+class CampaignGuidelineRead(CampaignGuidelineUpdate):
+    model_config = ConfigDict(from_attributes=True)
+
+    campaign_id: int
+    updated_at: datetime | None
+
+
+class DocumentNormalizationRead(BaseModel):
+    filename: str
+    document_type: Literal["pdf", "docx"]
+    item_count: int
+    warning: str | None = None
+    items: list["GuidelineItemRead"]
+
+
+class GuidelineItemUpdate(BaseModel):
+    source_page: str = Field(default="", max_length=80)
+    guideline_type: GuidelineType
+    original_clause: str = Field(min_length=1)
+    requirement_text: str = Field(min_length=1)
+    group: str = Field(min_length=1, max_length=80)
+    detection_method: DetectionMethod
+    pass_condition: str = Field(min_length=1)
+    fail_condition: str = Field(min_length=1)
+    critical_flag: bool = False
+    score_weight: float = Field(gt=0, le=100)
+
+
+class GuidelineItemRead(GuidelineItemUpdate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    campaign_id: int
+    item_id: str
+
+
+class VideoRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    campaign_id: int
+    filename: str
+    file_path: str
+    duration_seconds: float | None
+    caption_text: str
+    transcript_text: str
+    ocr_text: str
+    detected_objects_text: str
+    created_at: datetime
+
+
+class CampaignVideoHistoryRead(BaseModel):
+    id: int
+    campaign_id: int
+    filename: str
+    duration_seconds: float | None
+    created_at: datetime
+    analyzed: bool
+    score: float | None
+    final_verdict: str | None
+    summary_text: str | None
+
+
+class ItemResultOverride(BaseModel):
+    status: ItemStatus
+    evidence_text: str | None = None
+
+
+class ItemResultRead(BaseModel):
+    id: int
+    item_id: str
+    requirement_text: str
+    guideline_type: str
+    group: str
+    status: str
+    is_approved: bool
+    score_awarded: float
+    evidence_text: str
+    rejection_reason_code: str | None
+    needs_human_review: bool
+    confidence: float
+
+
+class VideoResultRead(BaseModel):
+    video_id: int
+    score: float
+    required_max: float
+    required_completion_rate: float
+    final_verdict: str
+    main_rejection_reason_codes: list[str]
+    summary_text: str
+
+
+class FullResultRead(BaseModel):
+    video_result: VideoResultRead
+    item_results: list[ItemResultRead]

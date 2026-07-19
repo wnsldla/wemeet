@@ -1,0 +1,62 @@
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+import models
+import schemas
+from database import get_db
+
+
+router = APIRouter(prefix="/campaigns", tags=["campaigns"])
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+@router.post("", response_model=schemas.CampaignRead, status_code=status.HTTP_201_CREATED)
+def create_campaign(payload: schemas.CampaignCreate, db: Session = Depends(get_db)):
+    campaign = models.Campaign(**payload.model_dump())
+    db.add(campaign)
+    db.commit()
+    db.refresh(campaign)
+    return campaign
+
+
+@router.get("", response_model=list[schemas.CampaignRead])
+def list_campaigns(db: Session = Depends(get_db)):
+    return db.scalars(select(models.Campaign).order_by(models.Campaign.created_at.desc())).all()
+
+
+@router.get("/{campaign_id}", response_model=schemas.CampaignRead)
+def get_campaign(campaign_id: int, db: Session = Depends(get_db)):
+    campaign = db.get(models.Campaign, campaign_id)
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+    return campaign
+
+
+@router.delete("/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_campaign(campaign_id: int, db: Session = Depends(get_db)):
+    campaign = db.scalar(
+        select(models.Campaign)
+        .options(
+            selectinload(models.Campaign.guideline_source),
+            selectinload(models.Campaign.guideline_items).selectinload(models.GuidelineItem.item_results),
+            selectinload(models.Campaign.videos).selectinload(models.Video.item_results),
+            selectinload(models.Campaign.videos).selectinload(models.Video.video_result),
+        )
+        .where(models.Campaign.id == campaign_id)
+    )
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+
+    stored_paths = [video.file_path for video in campaign.videos]
+    db.delete(campaign)
+    db.commit()
+
+    for stored_path in stored_paths:
+        path = Path(stored_path)
+        candidate = path.resolve() if path.is_absolute() else (BACKEND_DIR / path).resolve()
+        candidate.unlink(missing_ok=True)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

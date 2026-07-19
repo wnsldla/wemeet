@@ -1,0 +1,180 @@
+import shutil
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session, selectinload
+
+import models
+import schemas
+from database import get_db
+from services.scoring import calculate_score
+from services.video_analyzer import analyze_video
+
+
+router = APIRouter(tags=["videos"])
+UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads" / "videos"
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def _stored_file_path(destination: Path) -> str:
+    backend_dir = Path(__file__).resolve().parents[1]
+    try:
+        display_path = destination.relative_to(backend_dir)
+    except ValueError:
+        display_path = destination
+    return str(display_path).replace("\\", "/")
+
+
+@router.post(
+    "/campaigns/{campaign_id}/videos",
+    response_model=schemas.VideoRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def upload_video(
+    campaign_id: int,
+    file: UploadFile = File(...),
+    duration_seconds: float | None = Form(None),
+    caption_text: str = Form(""),
+    transcript_text: str = Form(""),
+    ocr_text: str = Form(""),
+    detected_objects_text: str = Form(""),
+    db: Session = Depends(get_db),
+):
+    if db.get(models.Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+    if not file.filename:
+        raise HTTPException(status_code=422, detail="영상 파일명이 없습니다.")
+    if duration_seconds is not None and duration_seconds < 0:
+        raise HTTPException(status_code=422, detail="영상 길이는 0 이상이어야 합니다.")
+
+    safe_name = Path(file.filename).name
+    stored_name = f"{uuid4().hex}_{safe_name}"
+    destination = UPLOAD_DIR / stored_name
+    try:
+        with destination.open("wb") as output:
+            shutil.copyfileobj(file.file, output)
+        video = models.Video(
+            campaign_id=campaign_id,
+            filename=safe_name,
+            file_path=_stored_file_path(destination),
+            duration_seconds=duration_seconds,
+            caption_text=caption_text,
+            transcript_text=transcript_text,
+            ocr_text=ocr_text,
+            detected_objects_text=detected_objects_text,
+        )
+        db.add(video)
+        db.commit()
+        db.refresh(video)
+        return video
+    except Exception:
+        db.rollback()
+        destination.unlink(missing_ok=True)
+        raise
+    finally:
+        file.file.close()
+
+
+@router.get("/campaigns/{campaign_id}/videos", response_model=list[schemas.VideoRead])
+def list_videos(campaign_id: int, db: Session = Depends(get_db)):
+    if db.get(models.Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+    return db.scalars(
+        select(models.Video).where(models.Video.campaign_id == campaign_id).order_by(models.Video.created_at.desc())
+    ).all()
+
+
+@router.get(
+    "/campaigns/{campaign_id}/video-history",
+    response_model=list[schemas.CampaignVideoHistoryRead],
+)
+def list_video_history(campaign_id: int, db: Session = Depends(get_db)):
+    if db.get(models.Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+    videos = db.scalars(
+        select(models.Video)
+        .options(selectinload(models.Video.video_result))
+        .where(models.Video.campaign_id == campaign_id)
+        .order_by(models.Video.created_at.desc())
+    ).all()
+    return [
+        {
+            "id": video.id,
+            "campaign_id": video.campaign_id,
+            "filename": video.filename,
+            "duration_seconds": video.duration_seconds,
+            "created_at": video.created_at,
+            "analyzed": video.video_result is not None,
+            "score": video.video_result.score if video.video_result else None,
+            "final_verdict": video.video_result.final_verdict if video.video_result else None,
+            "summary_text": video.video_result.summary_text if video.video_result else None,
+        }
+        for video in videos
+    ]
+
+
+@router.get("/videos/{video_id}", response_model=schemas.VideoRead)
+def get_video(video_id: int, db: Session = Depends(get_db)):
+    video = db.get(models.Video, video_id)
+    if video is None:
+        raise HTTPException(status_code=404, detail="영상을 찾을 수 없습니다.")
+    return video
+
+
+@router.post("/videos/{video_id}/analyze", response_model=schemas.FullResultRead)
+def analyze(video_id: int, db: Session = Depends(get_db)):
+    video = db.scalar(
+        select(models.Video)
+        .options(selectinload(models.Video.campaign))
+        .where(models.Video.id == video_id)
+    )
+    if video is None:
+        raise HTTPException(status_code=404, detail="영상을 찾을 수 없습니다.")
+
+    items = db.scalars(
+        select(models.GuidelineItem)
+        .where(models.GuidelineItem.campaign_id == video.campaign_id)
+        .order_by(models.GuidelineItem.id)
+    ).all()
+    if not items:
+        raise HTTPException(status_code=409, detail="분석 전에 체크리스트를 생성해 주세요.")
+
+    db.execute(delete(models.ItemResult).where(models.ItemResult.video_id == video_id))
+    db.execute(delete(models.VideoResult).where(models.VideoResult.video_id == video_id))
+    db.flush()
+
+    item_results: list[models.ItemResult] = []
+    for item, outcome in analyze_video(list(items), video, video.campaign):
+        item_result = models.ItemResult(
+            video_id=video_id,
+            guideline_item_id=item.id,
+            status=outcome.status,
+            is_approved=outcome.is_approved,
+            score_awarded=outcome.score_awarded,
+            evidence_text=outcome.evidence_text,
+            rejection_reason_code=outcome.rejection_reason_code,
+            needs_human_review=outcome.needs_human_review,
+            confidence=outcome.confidence,
+        )
+        db.add(item_result)
+        item_results.append(item_result)
+    db.flush()
+
+    score = calculate_score(list(items), item_results)
+    result = models.VideoResult(
+        video_id=video_id,
+        required_max=score.required_max,
+        required_completion_rate=score.required_completion_rate,
+        score=score.score,
+        final_verdict=score.final_verdict,
+        main_rejection_reason_codes=__import__("json").dumps(score.main_rejection_reason_codes, ensure_ascii=False),
+        summary_text=score.summary_text,
+    )
+    db.add(result)
+    db.commit()
+
+    from routers.results import build_result_response
+
+    return build_result_response(video_id, db)

@@ -1,0 +1,2 @@
+"""WeMeet MVP backend package."""
+

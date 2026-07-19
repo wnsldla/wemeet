@@ -1,0 +1,53 @@
+def test_complete_demo_flow(client):
+    campaign_response = client.post(
+        "/campaigns",
+        json={
+            "name": "선크림 UGC 캠페인",
+            "brand_name": "Carrots Beauty",
+            "product_name": "선크림",
+        },
+    )
+    assert campaign_response.status_code == 201
+    campaign_id = campaign_response.json()["id"]
+
+    guidelines_response = client.post(
+        f"/campaigns/{campaign_id}/guidelines/normalize",
+        json={
+            "raw_guideline_text": (
+                "제품명을 영상 내에서 1회 이상 언급해야 한다.\n"
+                "영상 초반에 제품 패키지가 노출되어야 한다.\n"
+                "#carrotsbeauty 해시태그를 캡션에 포함해야 한다.\n"
+                "타 브랜드 제품이 노출되면 안 된다.\n"
+                "밝고 자연스러운 분위기로 제작해야 한다."
+            )
+        },
+    )
+    assert guidelines_response.status_code == 201
+    assert len(guidelines_response.json()) == 5
+
+    upload_response = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files={"file": ("sample.mp4", b"fake-video-data", "video/mp4")},
+        data={
+            "duration_seconds": "34",
+            "caption_text": "오늘 사용한 선크림 후기입니다. #carrotsbeauty",
+            "transcript_text": "오늘은 이 선크림을 직접 사용해봤습니다.",
+            "ocr_text": "촉촉한 데일리 선크림",
+            "detected_objects_text": "선크림, 제품 패키지",
+        },
+    )
+    assert upload_response.status_code == 201
+    video_id = upload_response.json()["id"]
+
+    analyze_response = client.post(f"/videos/{video_id}/analyze")
+    assert analyze_response.status_code == 200
+    result = analyze_response.json()
+    assert result["video_result"]["score"] == 100
+    assert result["video_result"]["final_verdict"] == "pass"
+    assert [item["status"] for item in result["item_results"]].count("PASS") == 4
+    assert [item["status"] for item in result["item_results"]].count("HUMAN_REVIEW") == 1
+
+    get_result_response = client.get(f"/videos/{video_id}/result")
+    assert get_result_response.status_code == 200
+    assert get_result_response.json() == result
+
