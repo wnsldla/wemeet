@@ -247,6 +247,10 @@ a.video-history-item:hover { transform: translateX(4px); border-color: #beb9ae; 
 .compact-checkbox { align-items: center; }
 .compact-checkbox input { width: 17px; height: 29px; margin: 0; accent-color: var(--coral); }
 .compact-main-row > .type-chip { align-self: center; justify-self: start; min-width: 42px; text-align: center; }
+.csv-download-card { margin-bottom: 12px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid #e2ded4; border-radius: 13px; background: #fffaf6; }
+.csv-download-card strong { display: block; margin-bottom: 2px; font-size: 13px; }
+.csv-download-card p { margin: 0; font-size: 12px; }
+.csv-download-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .bottom-actions { margin-top: 22px; display: flex; justify-content: space-between; gap: 12px; }
 
 .file-drop { min-height: 150px; margin-bottom: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed #bbb8af; border-radius: 15px; cursor: pointer; background: #f4f2eb; }

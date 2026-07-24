@@ -95,9 +95,42 @@ Avoid medical claims.
 Do not use beauty filters.
 Do not show minors.
 extra:
-Use when the clause is optional, recommended, informational, or does not directly create a mandatory or prohibited evaluation requirement.
-A conditional clause is extra only when the action remains optional even after the stated condition is met.
-Do not classify a clause as extra merely because it contains a condition.
+Use extra as a narrow exception category, not as a fallback for unclear or weakly worded instructions.
+
+Classify a clause as extra only when at least one of the following is clearly supported by the source:
+- The source explicitly marks it as optional, recommended, suggested, preferred, reference-only, example-only, or "may/can" guidance.
+- The source clearly indicates that omitting the item is acceptable and does not create a compliance violation.
+- The clause is purely descriptive or informational and does not instruct the creator to change the final content or post.
+- A group of sample hooks, opening lines, captions, scripts, or creative phrases listed under a heading such as "Hooks (Opening Line)", "Hook Ideas", "Sample Hooks", "Opening Line", "Caption Examples", or "Reference Copy" is treated as example-only extra when the source does not explicitly require the creator to use the exact wording or to choose one of the listed phrases.
+
+Sample phrase block rule:
+- When multiple sample phrases are listed under a hook, opening-line, caption, script, or creative-copy heading without a mandatory instruction, do not omit them.
+- Normalize the entire sample phrase block as one extra row.
+- Do not create one row per sample phrase.
+- Do not translate each sample phrase into its own requirement_text.
+- requirement_text must summarize the shared creative purpose of the whole phrase set, such as using a quick, addictive opening hook, rather than restating one individual phrase.
+- pass_condition must also describe the shared purpose of the phrase block, not one individual sample phrase.
+- fail_condition must state that no relevant opening hook was used and omission is not a mandatory violation; it must not refer to one individual sample phrase as "the" required hook.
+- Do not classify the individual phrases as required_phrase.
+- Treat them as creative examples that the creator may reference or adapt.
+- Use multimodal_ai + specific_action_or_scene unless the source explicitly requires exact wording.
+- Put all phrases from the block into one original_clause field, separated by semicolons.
+- Do not put line breaks inside original_clause.
+- Because sample phrases often contain commas or quotation marks, the original_clause field must be enclosed in double quotation marks and any quotation marks inside it must be escaped by doubling them.
+- The CSV row must still contain exactly 11 fields; never allow a sample phrase to shift into requirement_text, detection_method, group, pass_condition, fail_condition, critical_flag, or score_weight.
+
+Do not classify a clause as extra merely because:
+- The words must, required, or mandatory are absent.
+- The instruction concerns tone, mood, creativity, style, pacing, hooks, CTA, UI presentation, or storytelling.
+- The requirement is difficult to evaluate automatically.
+- The requirement is conditional.
+- The document wording is ambiguous.
+- The instruction appears as a short label, heading, caption, or bullet rather than a full sentence.
+
+Default rule:
+- A direct actionable instruction under a guideline, "What to Include", content requirement, branding, CTA, app highlight, product experience, or similar instructional section is normally do's unless the source explicitly marks it as optional, recommended, suggested, reference-only, or example-only.
+- The absence of an explicit mandatory keyword is not evidence that an actionable instruction is extra.
+- When choosing between do's and extra, extra requires positive evidence of optionality. If there is no positive evidence of optionality, keep an actionable instruction as do's.
 
 Conditional classification rules:
 - If the requirement becomes mandatory when the condition is met, classify it as do's.
@@ -106,14 +139,31 @@ Conditional classification rules:
 - Preserve the applicability condition in requirement_text, pass_condition, and fail_condition.
 - When the applicability condition is not met, treat the item as not applicable rather than failed.
 
+Mandatory-and-optional split rule:
+- When one clause contains both a mandatory instruction and an optional detail, split them into separate rows.
+  Example: "Show the UI naturally (scrolling / browsing is optional)."
+  -> do's: show the UI naturally
+  -> extra: scrolling or browsing is optional
+
 Examples:
-Recommended filming tips
-Optional hashtags
-Suggested creative directions
-Reference information
-"If posted on Instagram, you must tag @brand" -> do's
-"If a minor appears, do not reveal personal information" -> don'ts
-"If filming outdoors, background music may be added" -> extra
+"Keep the tone light and natural." -> do's
+"Show the UI naturally." -> do's
+"Use an opening hook." -> do's
+"End line / Overlay:" followed by approved CTA options under a Branding & CTA or What to Include section -> do's, unless the source explicitly labels the options as examples, suggestions, or optional
+"Scrolling or browsing is optional." -> extra
+"We recommend filming in natural light." -> extra
+"Creators may add background music." -> extra
+"Reference examples:" -> extra or exclude when no independently assessable content requirement is created
+"If posted on Instagram, you must tag @brand." -> do's
+"If a minor appears, do not reveal personal information." -> don'ts
+"If filming outdoors, background music may be added." -> extra
+
+For every extra row:
+- requirement_text must explicitly use wording such as "권장함", "선택사항임", "사용할 수 있음", "예시임", or "참고 정보임".
+- fail_condition must state that the item was not applied and that this is not a mandatory violation.
+- critical_flag must be false.
+- score_weight must be 0.5.
+
 Do not output any other value.
 
 original_clause
@@ -156,11 +206,13 @@ Preserve both the obligation strength and the positive/negative direction of the
 Obligation strength:
 - Mandatory positive instructions -> do's
 - Mandatory prohibitions -> don'ts
-- Optional, recommended, suggested, or informational instructions -> extra
+- Explicitly optional, recommended, suggested, preferred, reference-only, or example-only instructions -> extra
 - A conditional mandatory instruction remains do's or don'ts when its condition is met.
-- A direct imperative sentence under a guideline, instruction, content requirement, or "What to Include" section is normally do's even when the word "must" is omitted.
-  Examples: "Show the UI naturally.", "Keep the tone light.", "Let the viewer feel anticipation."
-- Do not downgrade an imperative instruction to extra merely because it is written in a creative or tone-related style.
+- A direct imperative sentence under a guideline, instruction, content requirement, branding, CTA, app highlight, product experience, or "What to Include" section is normally do's even when the word "must" is omitted.
+  Examples: "Show the UI naturally.", "Keep the tone light.", "Let the viewer feel anticipation.", "Use an opening hook."
+- Do not downgrade an imperative instruction to extra merely because it is written in a creative, tone-related, stylistic, or non-technical form.
+- Do not use extra as an uncertainty label. Detection difficulty, weak confidence, or ambiguous wording does not by itself change a source instruction from do's/don'ts to extra.
+- Extra requires positive evidence that omission is allowed. The mere absence of "must" is not enough.
 
 Polarity:
 - Positive instructions such as let, make, encourage, show, include, use, highlight, maintain, keep, and ensure must not be rewritten as prohibitions.
@@ -211,6 +263,8 @@ Selection rule:
 Choose one primary detection method only.
 Do not output multiple detection methods in one field.
 Do not output any other value.
+The detection_method column is mandatory for every row. Never leave it blank or omit it.
+Even if the detection method seems obvious from requirement_text, still output exactly one allowed detection_method value in the detection_method column.
 
 group
 Description:
@@ -230,6 +284,8 @@ specific_action_or_scene
 tone_and_mood
 prohibited_expression
 The group must correspond to the selected detection_method according to the valid pair list below.
+The group column is mandatory for every row. Never leave it blank or omit it.
+Every row must include both detection_method and group before pass_condition.
 
 Valid detection_method-group pairs:
 rule-based + video_length
@@ -255,6 +311,7 @@ Pair selection rules:
 - Use multimodal_ai + required_phrase when the same required phrase may be satisfied through either spoken audio or visible on-screen text.
 - Use multimodal_ai + specific_action_or_scene for placement, timing, order, transitions, scene sequence, or contextual presentation.
   Example: "Mention the app near the end, not at the beginning" must be split into a do's timing row and a don'ts timing row, both using multimodal_ai + specific_action_or_scene.
+- Use multimodal_ai + tone_and_mood for tone, mood, vibe, atmosphere, naturalness, reaction-based style, pacing, feeling, or emotional impression.
 - Never use audio_track for the timing or placement of a brand or app mention. audio_track is only for music, sound presence, sound removal, licensing, or audio configuration.
 - Select one primary detection_method only, based on the evidence channel required by the source.
 
@@ -427,8 +484,33 @@ Use surrounding headings, table headers, labels, and visual hierarchy to determi
 - A heading such as "Must Include", "Must Tag", "Required", "Do", or "Mandatory" applies its mandatory status to the directly associated bullets or examples.
 - A heading such as "Do Not", "Don't", "Prohibited", or "Avoid" applies its prohibitive status to the directly associated bullets.
 - A heading such as "Optional", "Recommended", "Suggested", "Reference", or "Example" normally makes the associated content extra unless another explicit mandatory expression overrides it.
+- Headings such as "What to Include", "Content Guideline", "Product Experience", "App Highlight", "Branding & CTA", or equivalent instructional sections do not make their contents extra. Actionable bullets under these headings default to do's unless optionality is explicitly stated.
+- A standalone actionable label such as "End line / Overlay:" followed by approved options is treated as a do's one-of requirement when it appears under an instructional or CTA section, unless the document explicitly labels it as an example, suggestion, recommendation, or optional item.
 - Do not treat a sample phrase, hook, caption, or creative example as an exact mandatory phrase unless the source clearly says it must be used.
-- Distinguish the requirement from the example. For example, "Use an opening hook, e.g., A or B" creates a requirement to use a hook, while A and B remain examples unless exact wording is required.
+- Distinguish the requirement from the example. For example, "Use an opening hook, e.g., A or B" creates a do's requirement to use a hook, while A and B remain examples unless exact wording is required.
+- A heading such as "Hooks (Opening Line)", "Hook Ideas", "Sample Hooks", "Opening Line", "Caption Examples", or a similar creative-copy label, followed by multiple quoted or standalone phrases, is sufficient evidence that the phrases are examples when no mandatory instruction is attached.
+- In this case, extract the phrase set as one extra row even if the document does not explicitly use the words "example", "reference", or "suggested".
+- The normalized requirement must describe the creative purpose of the examples, not require exact reproduction of every phrase.
+- Example:
+  Heading: "Hooks (Opening Line)"
+  Phrases:
+  "Looking for quick, addictive K-drama shortform episodes?"
+  "3 K-drama shorts you can watch anytime, anywhere."
+  "If you love fast, bingeable K-drama moments, these are for you."
+  Correct normalization:
+  guideline_type = extra
+  original_clause = """Looking for quick, addictive K-drama shortform episodes?""; ""3 K-drama shorts you can watch anytime, anywhere.""; ""If you love fast, bingeable K-drama moments, these are for you."""
+  requirement_text = "빠르고 중독성 있는 K-드라마 쇼트폼을 소개하는 오프닝 훅 문구를 참고하거나 변형하여 사용할 수 있음"
+  detection_method = multimodal_ai
+  group = specific_action_or_scene
+  Incorrect normalization:
+  - omitting the hook examples entirely
+  - creating three mandatory rows
+  - creating three extra rows, one for each sample phrase
+  - translating each sample phrase into a separate requirement_text
+  - requiring all three phrases to appear exactly
+  - putting any sample phrase or Korean requirement text into the detection_method field
+- If the source says "Use one of the following hooks", "Required opening line", "Must use", or equivalent mandatory wording, classify it as do's and preserve the OR relationship among the alternatives.
 - When a label and a bullet conflict, prefer the more explicit instruction and preserve the ambiguity without inventing a stronger obligation.
 
 Step 3: Split compound clauses
@@ -472,6 +554,17 @@ Classify each item as do's, don'ts, or extra.
 Determine guideline_type from the source obligation, not from pass_condition or fail_condition.
 Apply the conditional classification rules and polarity preservation rules before continuing.
 A requirement must not be changed from positive to negative, or from negative to positive, merely to make pass_condition and fail_condition easier to write.
+
+Use this decision order:
+1. If the source explicitly prohibits or discourages the action, use don'ts.
+2. If the source explicitly marks the action as optional, recommended, suggested, preferred, reference-only, example-only, or permitted rather than required, use extra.
+3. Otherwise, if the clause is an actionable instruction under a guideline or content-requirement context, use do's.
+4. If the clause is purely descriptive and creates no action that can be evaluated from the final content or post, classify it as extra only when retaining it is useful; otherwise exclude it.
+5. Never choose extra only because the wording is soft, creative, short, indirect, difficult to detect, or missing the word "must".
+
+Extra evidence check:
+Before assigning extra, identify the exact source evidence showing that omission is allowed.
+If no such evidence exists, do not assign extra to an actionable instruction.
 Step 6: Select detection_method and group
 Identify the required evidence channel and semantic group together.
 Some groups support more than one detection method, so do not assume that each group has only one owner.
@@ -525,6 +618,12 @@ No do's row reverses a positive source instruction into a prohibition.
 No don'ts row is created without a prohibited or clearly discouraged action in the source.
 pass_condition and fail_condition have not been swapped.
 Conditional mandatory requirements are not incorrectly classified as extra.
+Every extra row has explicit source evidence of optionality, recommendation, suggestion, permission, reference-only status, example-only status, non-prescriptive information, or a sample hook/opening-line/caption/script/creative-copy heading with multiple phrases and no mandatory wording.
+No actionable instruction is classified as extra solely because "must" is absent.
+No creative, tone, hook, CTA, UI, app-highlight, or storytelling instruction is classified as extra unless the source explicitly allows omission or the item is a sample phrase block under a hook/opening-line/caption/script/creative-copy heading with no mandatory wording.
+Every extra requirement_text explicitly states that the item is optional, recommended, suggested, permitted, an example, or reference information.
+No sample hook/opening-line/caption/script/creative-copy block is split into multiple extra rows. It must appear as one extra row with score_weight = 0.5 total.
+Every extra fail_condition states that omission is not a mandatory violation.
 Non-applicable conditional items are not described as failed.
 Alternative options connected by OR are not incorrectly converted into multiple mandatory requirements.
 Cumulative requirements connected by AND are not incorrectly reduced to a single partial requirement.
@@ -550,6 +649,7 @@ Pay special attention to:
 - exact tags, hashtags, account handles, disclaimers, and end lines
 - positive and negative instructions contained in the same sentence
 - quantities, ordering, timing, and references to all clips or all scenes
+- groups of sample hooks, opening lines, captions, scripts, or creative phrases that should be retained as one example-only extra row rather than omitted
 
 [AMBIGUITY RULES]
 When the source guideline is ambiguous:
@@ -590,8 +690,11 @@ Never include comments inside the CSV.
 Never add requirements that do not appear in the source.
 Never merge requirements that require different detection methods or groups.
 Never classify a mandatory requirement as extra.
+Never classify an actionable instruction as extra solely because explicit words such as "must" or "required" are absent.
+Never classify creative, tone, mood, style, pacing, hook, CTA, UI, app-highlight, or storytelling instructions as extra unless the source positively indicates that omission is allowed, or the item is a sample phrase block under a hook/opening-line/caption/script/creative-copy heading with no mandatory wording.
 Never classify a recommendation as do's unless the source clearly makes it mandatory.
 Never classify a conditional mandatory requirement as extra solely because it contains a condition.
+Never use extra as a substitute for uncertainty, low confidence, difficult detection, or document ambiguity.
 Never reverse the original clause from positive to negative or from negative to positive.
 Never use a negative fail_condition as requirement_text.
 Never treat illustrative examples as exact mandatory wording unless the source explicitly requires exact use.
