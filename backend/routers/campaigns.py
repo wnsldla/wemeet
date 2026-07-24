@@ -57,6 +57,8 @@ def delete_campaign(campaign_id: int, db: Session = Depends(get_db)):
     for stored_path in stored_paths:
         path = Path(stored_path)
         candidate = path.resolve() if path.is_absolute() else (BACKEND_DIR / path).resolve()
+        for frame_path in candidate.parent.glob(f"{candidate.stem}_frame_*"):
+            frame_path.unlink(missing_ok=True)
         candidate.unlink(missing_ok=True)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

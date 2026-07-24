@@ -1,3 +1,6 @@
+from pathlib import Path
+
+
 def test_complete_demo_flow(client):
     campaign_response = client.post(
         "/campaigns",
@@ -42,8 +45,8 @@ def test_complete_demo_flow(client):
     analyze_response = client.post(f"/videos/{video_id}/analyze")
     assert analyze_response.status_code == 200
     result = analyze_response.json()
-    assert result["video_result"]["score"] == 100
-    assert result["video_result"]["final_verdict"] == "pass"
+    assert result["video_result"]["score"] == 80
+    assert result["video_result"]["final_verdict"] == "human_review"
     assert [item["status"] for item in result["item_results"]].count("PASS") == 4
     assert [item["status"] for item in result["item_results"]].count("HUMAN_REVIEW") == 1
 
@@ -51,3 +54,31 @@ def test_complete_demo_flow(client):
     assert get_result_response.status_code == 200
     assert get_result_response.json() == result
 
+
+def test_video_upload_saves_browser_extracted_frames(client):
+    campaign_response = client.post(
+        "/campaigns",
+        json={
+            "name": "프레임 테스트",
+            "brand_name": "SOONSHOT",
+            "product_name": "앱",
+        },
+    )
+    campaign_id = campaign_response.json()["id"]
+
+    upload_response = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files=[
+            ("file", ("sample.mp4", b"fake-video-data", "video/mp4")),
+            ("frames", ("frame_01.jpg", b"jpeg-one", "image/jpeg")),
+            ("frames", ("frame_02.jpg", b"jpeg-two", "image/jpeg")),
+        ],
+        data={"duration_seconds": "12.5"},
+    )
+
+    assert upload_response.status_code == 201
+    video_path = Path(upload_response.json()["file_path"])
+    assert video_path.exists()
+    frame_paths = sorted(video_path.parent.glob(f"{video_path.stem}_frame_*"))
+    assert len(frame_paths) == 2
+    assert frame_paths[0].read_bytes() == b"jpeg-one"

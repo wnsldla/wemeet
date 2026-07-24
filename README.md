@@ -1,8 +1,8 @@
 # WeMeet UGC 가이드라인 평가 MVP
 
-브랜드 가이드라인을 평가 가능한 체크리스트로 변환하고, UGC 영상과 함께 입력한 임시 분석 텍스트를 비교해 항목별 준수 여부와 최종 판정을 보여주는 로컬 웹 프로토타입입니다.
+브랜드 가이드라인을 평가 가능한 JSON 체크리스트로 변환하고, UGC MP4와 캠페인 평가 프롬프트를 함께 분석해 항목별 준수 여부와 최종 판정을 보여주는 로컬 웹 프로토타입입니다.
 
-영상 OCR·ASR·Vision AI는 아직 호출하지 않습니다. 운영자가 입력한 `caption_text`, `transcript_text`, `ocr_text`, `detected_objects_text`를 분석 결과처럼 사용합니다. 가이드 PDF·DOCX에서는 텍스트를 추출하고 CLOVA Studio가 표준 평가 항목으로 정규화합니다.
+브라우저가 MP4에서 대표 장면 5개를 추출하면 HCX-005가 화면 글자·제품·로고·행동·분위기를 분석합니다. CLOVA Speech 설정이 있으면 MP4 음성도 자동 전사하며, HCX-007은 이 증거와 정규화 JSON, 사용자가 입력한 평가 프롬프트를 종합해 판정합니다. 운영자가 입력하는 캡션·대본·OCR·객체 텍스트는 보조 증거로 계속 사용할 수 있습니다.
 
 ## 주요 기능
 
@@ -11,20 +11,23 @@
 - 가이드 PDF·DOCX 업로드 및 CLOVA Studio 정규화
 - 가이드라인 문장별 체크리스트 자동 생성
 - 체크리스트 유형, 그룹, 판정 방식, 중요도, 배점, 요구사항 수정
-- 영상 파일과 임시 분석 텍스트 로컬 저장
+- MP4 대표 장면 자동 추출 및 HCX-005 시각 분석
+- 선택적 CLOVA Speech MP4 자동 전사
+- 정규화 JSON·영상 증거·사용자 프롬프트를 결합한 HCX-007 평가
+- 영상 파일, 대표 장면, 보조 분석 텍스트 로컬 저장
 - 체크리스트 항목별 `PASS`, `FAIL`, `HUMAN_REVIEW` 판정
 - 총점, 필수 항목 이수율, 최종 판정, 판단 근거, 사유 코드 표시
 - 운영자 항목 판정 변경 API
 
 ## 기술 스택
 
-| 영역 | 구성 |
-|---|---|
-| Frontend | Next.js 16, React 19, TypeScript, 기본 CSS |
-| Backend | FastAPI, SQLAlchemy, Pydantic |
-| Database | SQLite (`backend/wemeet.db`) |
-| File storage | 로컬 폴더 (`backend/uploads/videos`) |
-| Test | pytest, FastAPI TestClient |
+| 영역         | 구성                                       |
+| ------------ | ------------------------------------------ |
+| Frontend     | Next.js 16, React 19, TypeScript, 기본 CSS |
+| Backend      | FastAPI, SQLAlchemy, Pydantic              |
+| Database     | SQLite (`backend/wemeet.db`)               |
+| File storage | 로컬 폴더 (`backend/uploads/videos`)       |
+| Test         | pytest, FastAPI TestClient                 |
 
 ## 폴더 구조
 
@@ -93,9 +96,19 @@ uvicorn main:app --reload --port 8000
 ```env
 CLOVA_STUDIO_API_KEY=nv-발급받은-키
 CLOVA_STUDIO_MODEL=HCX-007
+VIDEO_EVALUATION_PROVIDER=auto
+VIDEO_FRAME_ANALYSIS=auto
+VIDEO_FRAME_MODEL=HCX-005
+
+# 음성 자동 전사가 필요할 때만 추가
+CLOVA_SPEECH_INVOKE_URL=https://clovaspeech-gw.ncloud.com/recognizer/upload
+CLOVA_SPEECH_SECRET=발급받은-시크릿
+CLOVA_SPEECH_LANGUAGE=ko-KR
 ```
 
-기본 호출 주소와 출력 토큰 설정은 `.env.example`에 준비되어 있습니다. API 키가 없으면 문서 업로드와 직접 입력 정규화 요청은 실행되지 않고 설정 안내가 표시됩니다. 스캔 이미지 OCR은 사용하지 않으므로 PDF에 선택 가능한 텍스트가 포함되어 있어야 합니다.
+기본 호출 주소와 출력 토큰 설정은 `.env.example`에 준비되어 있습니다. CLOVA는 `guideline_normalization_prompt.txt`에 정의된 18개 필드 JSON 배열을 반환하며, `pass_condition`과 `fail_condition`을 포함한 판정 기준까지 서버가 검증해 수정 화면에 저장합니다. 문서 정규화 호출이나 JSON 검증에 실패하면 로컬 규칙으로 수정 가능한 임시 항목을 만들고 체크리스트 화면으로 계속 진행합니다. 스캔 이미지 OCR은 사용하지 않으므로 PDF에 선택 가능한 텍스트가 포함되어 있어야 합니다.
+
+영상 평가는 `VIDEO_EVALUATION_PROVIDER=auto`일 때 API 키가 있으면 대표 장면 분석 결과, 선택적 음성 전사, 캠페인의 정규화 JSON, 기본 평가 프롬프트, 화면에서 입력한 캠페인 프롬프트를 CLOVA에 전달합니다. API 키가 없으면 기존 로컬 규칙 평가를 사용합니다. `CLOVA_SPEECH_*`를 설정하지 않아도 영상 프레임 평가는 동작하며, 음성 대본은 화면에서 보조 입력할 수 있습니다.
 
 ## Frontend 실행
 
@@ -119,11 +132,11 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 
 ### 1. 캠페인 생성
 
-| 필드 | 값 |
-|---|---|
+| 필드     | 값                |
+| -------- | ----------------- |
 | 캠페인명 | 선크림 UGC 캠페인 |
-| 브랜드명 | Carrots Beauty |
-| 제품명 | 선크림 |
+| 브랜드명 | Carrots Beauty    |
+| 제품명   | 선크림            |
 
 ### 2. 가이드라인 입력
 
@@ -145,9 +158,9 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
 - 타 브랜드 노출 금지 → `dont / other_brand_exposure / vision_ai / critical`
 - 분위기 → `extra / tone_and_mood / human_review`
 
-### 3. 영상과 임시 분석값 입력
+### 3. MP4와 평가 프롬프트 입력
 
-아무 로컬 영상 파일을 선택하고 화면의 **샘플 값 채우기**를 누르거나 다음 값을 사용합니다.
+로컬 MP4를 선택하면 브라우저가 대표 장면 5개를 자동 추출합니다. 가이드에 맞춘 별도 평가 지시가 있으면 **캠페인 평가 프롬프트**에 입력합니다. 캡션·대본·OCR·객체 입력란은 자동 분석을 보완해야 할 때만 사용합니다.
 
 ```text
 duration_seconds: 34
@@ -188,20 +201,22 @@ detected_objects_text: 선크림, 제품 패키지
 
 ## 주요 API
 
-| Method | Path | 설명 |
-|---|---|---|
-| GET | `/health` | 서버 상태 |
-| POST / GET | `/campaigns` | 캠페인 생성 / 목록 |
-| GET | `/campaigns/{campaign_id}` | 캠페인 상세 |
-| GET | `/campaigns/{campaign_id}/video-history` | 영상별 평가 이력 |
-| POST | `/campaigns/{campaign_id}/guidelines/normalize-document` | PDF·DOCX 텍스트 추출 및 CLOVA 정규화 |
-| POST | `/campaigns/{campaign_id}/guidelines/normalize` | 체크리스트 생성 |
-| GET | `/campaigns/{campaign_id}/guidelines` | 체크리스트 조회 |
-| PUT | `/guideline-items/{guideline_item_id}` | 항목 수정 |
-| POST / GET | `/campaigns/{campaign_id}/videos` | 영상 업로드 / 목록 |
-| POST | `/videos/{video_id}/analyze` | 항목별 평가 실행 |
-| GET | `/videos/{video_id}/result` | 평가 결과 조회 |
-| POST | `/item-results/{item_result_id}/override` | 운영자 판정 변경 |
+| Method     | Path                                                     | 설명                                 |
+| ---------- | -------------------------------------------------------- | ------------------------------------ |
+| GET        | `/health`                                                | 서버 상태                            |
+| POST / GET | `/campaigns`                                             | 캠페인 생성 / 목록                   |
+| GET        | `/campaigns/{campaign_id}`                               | 캠페인 상세                          |
+| GET        | `/campaigns/{campaign_id}/video-history`                 | 영상별 평가 이력                     |
+| POST       | `/campaigns/{campaign_id}/guidelines/normalize-document` | PDF·DOCX 텍스트 추출 및 CLOVA 정규화 |
+| POST       | `/campaigns/{campaign_id}/guidelines/normalize`          | 체크리스트 생성                      |
+| GET        | `/campaigns/{campaign_id}/guidelines`                    | 체크리스트 조회                      |
+| GET        | `/campaigns/{campaign_id}/guidelines.json`               | 저장된 최신 체크리스트 JSON 다운로드 |
+| GET        | `/campaigns/{campaign_id}/guidelines.csv`                | 저장된 최신 체크리스트 CSV 다운로드 |
+| PUT        | `/guideline-items/{guideline_item_id}`                   | 항목 수정                            |
+| POST / GET | `/campaigns/{campaign_id}/videos`                        | 영상 업로드 / 목록                   |
+| POST       | `/videos/{video_id}/analyze`                             | 항목별 평가 실행                     |
+| GET        | `/videos/{video_id}/result`                              | 평가 결과 조회                       |
+| POST       | `/item-results/{item_result_id}/override`                | 운영자 판정 변경                     |
 
 ## 테스트
 
@@ -220,11 +235,11 @@ npm run build
 ## 현재 MVP에서 제외한 기능
 
 - 로그인, 회원가입, 권한 관리
-- 영상 OpenAI, Whisper, Vision 모델 연동
-- 영상 ASR 및 객체·로고 감지
+- 영상 전 구간의 프레임 단위 분석(현재 대표 장면 5개 분석)
+- 로컬 Whisper·ffmpeg 기반 음성/영상 분석
 - 클라우드 스토리지 및 배포 자동화
 - 메시지 큐
 - 결제, 정산, 크리에이터 모집
 - 완성형 인포그래픽 생성
 
-평가 로직은 `backend/services`에 분리되어 있어 이후 실제 분석 모듈로 교체할 수 있습니다.
+영상 증거 생성은 `backend/services/video_evidence_extractor.py`, 최종 항목 평가는 `backend/services/video_evaluation_pipeline.py`에 분리되어 있습니다. 대표 장면 기반 분석이므로 장면 사이에 잠깐 등장한 위반 요소는 놓칠 수 있으며, 근거가 불충분한 항목은 `HUMAN_REVIEW`로 남깁니다.

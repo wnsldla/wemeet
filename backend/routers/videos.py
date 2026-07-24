@@ -11,11 +11,15 @@ import schemas
 from database import get_db
 from services.scoring import calculate_score
 from services.video_analyzer import analyze_video
+from services.video_evidence_extractor import enrich_video_evidence
+from services.video_evaluation_pipeline import VideoEvaluationError
 
 
 router = APIRouter(tags=["videos"])
 UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads" / "videos"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+MAX_VIDEO_FRAMES = 5
+ALLOWED_FRAME_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
 def _stored_file_path(destination: Path) -> str:
@@ -35,6 +39,7 @@ def _stored_file_path(destination: Path) -> str:
 def upload_video(
     campaign_id: int,
     file: UploadFile = File(...),
+    frames: list[UploadFile] | None = File(None),
     duration_seconds: float | None = Form(None),
     caption_text: str = Form(""),
     transcript_text: str = Form(""),
@@ -48,13 +53,36 @@ def upload_video(
         raise HTTPException(status_code=422, detail="영상 파일명이 없습니다.")
     if duration_seconds is not None and duration_seconds < 0:
         raise HTTPException(status_code=422, detail="영상 길이는 0 이상이어야 합니다.")
+    frames = frames or []
+    if len(frames) > MAX_VIDEO_FRAMES:
+        raise HTTPException(
+            status_code=422,
+            detail=f"대표 프레임은 최대 {MAX_VIDEO_FRAMES}장까지 업로드할 수 있습니다.",
+        )
+    for frame in frames:
+        suffix = Path(frame.filename or "").suffix.lower()
+        if suffix not in ALLOWED_FRAME_SUFFIXES:
+            raise HTTPException(
+                status_code=422,
+                detail="대표 프레임은 JPG, PNG, WEBP 형식만 지원합니다.",
+            )
 
     safe_name = Path(file.filename).name
     stored_name = f"{uuid4().hex}_{safe_name}"
     destination = UPLOAD_DIR / stored_name
+    saved_frame_paths: list[Path] = []
     try:
         with destination.open("wb") as output:
             shutil.copyfileobj(file.file, output)
+        for index, frame in enumerate(frames, start=1):
+            suffix = Path(frame.filename or "").suffix.lower()
+            frame_destination = (
+                UPLOAD_DIR
+                / f"{destination.stem}_frame_{index:02d}{suffix}"
+            )
+            with frame_destination.open("wb") as output:
+                shutil.copyfileobj(frame.file, output)
+            saved_frame_paths.append(frame_destination)
         video = models.Video(
             campaign_id=campaign_id,
             filename=safe_name,
@@ -72,9 +100,13 @@ def upload_video(
     except Exception:
         db.rollback()
         destination.unlink(missing_ok=True)
+        for frame_path in saved_frame_paths:
+            frame_path.unlink(missing_ok=True)
         raise
     finally:
         file.file.close()
+        for frame in frames:
+            frame.file.close()
 
 
 @router.get("/campaigns/{campaign_id}/videos", response_model=list[schemas.VideoRead])
@@ -124,7 +156,11 @@ def get_video(video_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/videos/{video_id}/analyze", response_model=schemas.FullResultRead)
-def analyze(video_id: int, db: Session = Depends(get_db)):
+def analyze(
+    video_id: int,
+    payload: schemas.VideoAnalyzeRequest | None = None,
+    db: Session = Depends(get_db),
+):
     video = db.scalar(
         select(models.Video)
         .options(selectinload(models.Video.campaign))
@@ -145,8 +181,21 @@ def analyze(video_id: int, db: Session = Depends(get_db)):
     db.execute(delete(models.VideoResult).where(models.VideoResult.video_id == video_id))
     db.flush()
 
+    try:
+        enrich_video_evidence(video)
+        db.flush()
+        evaluation_outcomes = analyze_video(
+            list(items),
+            video,
+            video.campaign,
+            payload.prompt_text if payload else "",
+        )
+    except VideoEvaluationError as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
     item_results: list[models.ItemResult] = []
-    for item, outcome in analyze_video(list(items), video, video.campaign):
+    for item, outcome in evaluation_outcomes:
         item_result = models.ItemResult(
             video_id=video_id,
             guideline_item_id=item.id,

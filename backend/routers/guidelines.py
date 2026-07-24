@@ -1,5 +1,9 @@
+import csv
+import io
+import json
+
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -8,36 +12,66 @@ import schemas
 from database import get_db
 from services.clova_guideline_normalizer import (
     ClovaNormalizationError,
+    CSV_HEADERS,
     RAW_CLOVA_RESPONSE_PATH,
     REPAIRED_CLOVA_RESPONSE_PATH,
     normalize_with_clova,
 )
 from services.document_text_extractor import DocumentExtractionError, extract_document_text
+from services.guideline_json import guideline_items_to_json
+from services.guideline_normalizer import normalize_guidelines
 
 
 router = APIRouter(tags=["guidelines"])
 MAX_DOCUMENT_SIZE = 20 * 1024 * 1024
 
 
+def _normalize_with_fallback(
+    raw_guideline_text: str,
+    filename: str = "manual-input.txt",
+) -> tuple[list[dict], str | None]:
+    try:
+        return normalize_with_clova(raw_guideline_text, filename), None
+    except ClovaNormalizationError as exc:
+        fallback_items = [
+            {
+                **item,
+                "alternative_group_id": "",
+                "source_page": "",
+                "original_clause": item["requirement_text"],
+                "applicable_product": "UNSPECIFIED",
+                "need_human_check": True,
+            }
+            for item in normalize_guidelines(raw_guideline_text)
+        ]
+        if not fallback_items:
+            raise
+        warning = (
+            f"CLOVA 정규화 중 오류가 발생해 수정 가능한 임시 항목을 만들었습니다: {exc.detail} "
+            "각 항목을 확인한 뒤 필요한 내용을 수정해 주세요."
+        )
+        return fallback_items, warning
+
+
 def _download_clova_response(path, filename: str):
     if not path.exists():
-        raise HTTPException(status_code=404, detail="아직 다운로드할 CLOVA CSV 응답이 없습니다.")
+        raise HTTPException(status_code=404, detail="아직 다운로드할 CLOVA JSON 응답이 없습니다.")
     return FileResponse(
         path=path,
         filename=filename,
-        media_type="text/csv; charset=utf-8",
+        media_type="application/json",
         headers={"Cache-Control": "no-store"},
     )
 
 
 @router.get("/guidelines/latest-clova-response")
 def download_latest_clova_response():
-    return _download_clova_response(RAW_CLOVA_RESPONSE_PATH, "latest_clova_response.csv")
+    return _download_clova_response(RAW_CLOVA_RESPONSE_PATH, "latest_clova_response.json")
 
 
 @router.get("/guidelines/latest-clova-repair-response")
 def download_latest_clova_repair_response():
-    return _download_clova_response(REPAIRED_CLOVA_RESPONSE_PATH, "latest_clova_repair_response.csv")
+    return _download_clova_response(REPAIRED_CLOVA_RESPONSE_PATH, "latest_clova_repair_response.json")
 
 
 def _save_guideline_source(
@@ -105,12 +139,105 @@ def _replace_campaign_guidelines(
     db.execute(delete(models.GuidelineItem).where(models.GuidelineItem.campaign_id == campaign_id))
     db.flush()
 
-    items = [models.GuidelineItem(campaign_id=campaign_id, **item) for item in normalized]
+    prepared_items = []
+    for item in normalized:
+        prepared = {
+            **item,
+            "alternative_group_id": item.get("alternative_group_id", ""),
+            "applicable_product": item.get("applicable_product", "UNSPECIFIED"),
+            "need_human_check": item.get(
+                "need_human_check",
+                item.get("detection_method") == "human_review",
+            ),
+        }
+        prepared_items.append(prepared)
+
+    items = [
+        models.GuidelineItem(campaign_id=campaign_id, **item)
+        for item in prepared_items
+    ]
     db.add_all(items)
     db.commit()
     for item in items:
         db.refresh(item)
     return items
+
+
+@router.get("/campaigns/{campaign_id}/guidelines.json")
+def download_campaign_guidelines_json(campaign_id: int, db: Session = Depends(get_db)):
+    campaign = db.get(models.Campaign, campaign_id)
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+
+    items = db.scalars(
+        select(models.GuidelineItem)
+        .where(models.GuidelineItem.campaign_id == campaign_id)
+        .order_by(models.GuidelineItem.id)
+    ).all()
+    if not items:
+        raise HTTPException(status_code=404, detail="다운로드할 정규화 결과가 없습니다.")
+
+    content = json.dumps(
+        guideline_items_to_json(list(items)),
+        ensure_ascii=False,
+        indent=2,
+    )
+    return Response(
+        content=f"{content}\n",
+        media_type="application/json",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="campaign_{campaign_id}_normalized_guidelines.json"'
+            ),
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/campaigns/{campaign_id}/guidelines.csv")
+def download_campaign_guidelines_csv(campaign_id: int, db: Session = Depends(get_db)):
+    campaign = db.get(models.Campaign, campaign_id)
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+
+    items = db.scalars(
+        select(models.GuidelineItem)
+        .where(models.GuidelineItem.campaign_id == campaign_id)
+        .order_by(models.GuidelineItem.id)
+    ).all()
+    if not items:
+        raise HTTPException(status_code=404, detail="다운로드할 정규화 결과가 없습니다.")
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(CSV_HEADERS)
+    for item in items:
+        writer.writerow(
+            [
+                item.item_id,
+                item.source_page,
+                item.guideline_type,
+                item.original_clause,
+                item.requirement_text,
+                item.detection_method,
+                item.group,
+                item.pass_condition,
+                item.fail_condition,
+                str(item.critical_flag).lower(),
+                f"{item.score_weight:g}",
+            ]
+        )
+
+    return Response(
+        content=output.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="campaign_{campaign_id}_normalized_guidelines.csv"'
+            ),
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 @router.post(
@@ -139,17 +266,18 @@ async def normalize_campaign_guideline_document(
 
     try:
         document = extract_document_text(filename, file_bytes)
-        normalized = normalize_with_clova(document.text, filename)
-    except (DocumentExtractionError, ClovaNormalizationError) as exc:
+    except DocumentExtractionError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    normalized, normalization_warning = _normalize_with_fallback(document.text, filename)
 
     _save_guideline_source(campaign, document.text, db)
     items = _replace_campaign_guidelines(campaign_id, normalized, db)
+    warnings = [warning for warning in (document.warning, normalization_warning) if warning]
     return {
         "filename": filename,
         "document_type": document.document_type,
         "item_count": len(items),
-        "warning": document.warning,
+        "warning": " ".join(warnings) or None,
         "items": items,
     }
 
@@ -168,10 +296,7 @@ def normalize_campaign_guidelines(
     if campaign is None:
         raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
 
-    try:
-        normalized = normalize_with_clova(payload.raw_guideline_text)
-    except ClovaNormalizationError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+    normalized, _ = _normalize_with_fallback(payload.raw_guideline_text)
 
     _save_guideline_source(campaign, payload.raw_guideline_text, db)
     return _replace_campaign_guidelines(campaign_id, normalized, db)
@@ -197,12 +322,8 @@ def update_guideline_item(
     item = db.get(models.GuidelineItem, guideline_item_id)
     if item is None:
         raise HTTPException(status_code=404, detail="가이드 항목을 찾을 수 없습니다.")
-    requirement_changed = False
     for key, value in payload.model_dump().items():
         setattr(item, key, value)
-    if requirement_changed:
-        item.pass_condition = f"요구사항 충족: {item.requirement_text}"
-        item.fail_condition = f"요구사항 미충족: {item.requirement_text}"
     db.commit()
     db.refresh(item)
     return item

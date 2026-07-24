@@ -234,8 +234,8 @@ a.video-history-item:hover { transform: translateX(4px); border-color: #beb9ae; 
 .compact-normalized-list { padding: 10px; display: grid; gap: 8px; background: #f7f5ef; }
 .compact-normalized-item { padding: 9px 10px; border: 1px solid #e2ded4; border-radius: 10px; background: #fffdf9; }
 .compact-main-row, .compact-sub-row { display: grid; align-items: end; gap: 7px; }
-.compact-main-row { grid-template-columns: 52px 76px 100px 148px minmax(230px, 1fr) 58px 66px; }
-.compact-sub-row { margin-top: 6px; grid-template-columns: minmax(220px, 1.1fr) 170px minmax(210px, 1fr) minmax(210px, 1fr); }
+.compact-main-row { grid-template-columns: 68px 72px 104px 92px 132px minmax(210px, 1fr) 54px 54px 62px; }
+.compact-sub-row { margin-top: 6px; grid-template-columns: 112px minmax(210px, 1.1fr) 155px minmax(190px, 1fr) minmax(190px, 1fr); }
 .compact-field, .compact-checkbox { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .compact-field-name { color: #697384; font-family: ui-monospace, monospace; font-size: 9px; font-weight: 800; line-height: 1; letter-spacing: .02em; }
 .compact-field input, .compact-field select { width: 100%; height: 29px; min-width: 0; padding: 0 7px; overflow: hidden; color: var(--ink); border: 1px solid #d7d3c8; border-radius: 7px; outline: none; background: white; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; transition: border .15s ease, box-shadow .15s ease; }

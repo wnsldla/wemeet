@@ -24,10 +24,12 @@ export type GuidelineItem = {
   id: number;
   campaign_id: number;
   item_id: string;
+  alternative_group_id: string;
   source_page: string;
   guideline_type: "do" | "dont" | "extra";
   group: string;
   original_clause: string;
+  applicable_product: string;
   requirement_text: string;
   detection_method:
     | "rule_based"
@@ -38,6 +40,7 @@ export type GuidelineItem = {
     | "human_review";
   critical_flag: boolean;
   score_weight: number;
+  need_human_check: boolean;
   pass_condition: string;
   fail_condition: string;
 };

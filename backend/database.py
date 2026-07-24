@@ -40,6 +40,18 @@ def init_db() -> None:
         migrations.append(
             "ALTER TABLE guideline_items ADD COLUMN original_clause TEXT NOT NULL DEFAULT ''"
         )
+    if "alternative_group_id" not in columns:
+        migrations.append(
+            "ALTER TABLE guideline_items ADD COLUMN alternative_group_id VARCHAR(30) NOT NULL DEFAULT ''"
+        )
+    if "applicable_product" not in columns:
+        migrations.append(
+            "ALTER TABLE guideline_items ADD COLUMN applicable_product VARCHAR(100) NOT NULL DEFAULT 'UNSPECIFIED'"
+        )
+    if "need_human_check" not in columns:
+        migrations.append(
+            "ALTER TABLE guideline_items ADD COLUMN need_human_check BOOLEAN NOT NULL DEFAULT 0"
+        )
     if migrations:
         with engine.begin() as connection:
             for statement in migrations:

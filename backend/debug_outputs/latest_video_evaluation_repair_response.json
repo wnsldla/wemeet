@@ -1,0 +1,100 @@
+[
+    {
+        "item_id": "ITEM_001",
+        "status": "PASS",
+        "evidence_text": "00:03-00:05 시각 \"3 K-drama shorts you can watch anytime, anywhere.\" 텍스트 노출로 해외에서 사랑받는 K-드라마 쇼트폼에 대한 기대감을 전달함",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_002",
+        "status": "PASS",
+        "evidence_text": "영상 전체 밝은 조명과 자연스러운 색감, 손가락으로 가리키는 제스처와 휴대전화 화면을 보여주는 행동으로 가볍고 자연스러운 톤이 유지됨",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_003",
+        "status": "PASS",
+        "evidence_text": "영상 전체 제공된 자산만 사용되고 추가적인 영상이 포함되지 않음",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_004",
+        "status": "PASS",
+        "evidence_text": "영상 전체 다양한 K-드라마 쇼트폼 제목과 장면들로 연기와 분위기, 페이싱, 비주얼이 강조됨",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_005",
+        "status": "PASS",
+        "evidence_text": "영상 전체 각 드라마 제목이 1~2줄로 짧고 이해하기 쉽게 나열됨",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_006",
+        "status": "PASS",
+        "evidence_text": "영상 전체 모든 클립에서 일관된 추천 톤이 유지됨",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_007",
+        "status": "PASS",
+        "evidence_text": "영상 전체 휴대전화 화면에 제공된 앱 스크린샷이 사용됨",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_008",
+        "status": "PASS",
+        "evidence_text": "영상 전체 휴대전화 화면에서 UI가 자연스럽게 보여짐",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_009",
+        "status": "FAIL",
+        "evidence_text": "",
+        "rejection_reason_code": "MISSING_REQUIRED_MENTION",
+        "confidence": 0.0
+    },
+    {
+        "item_id": "ITEM_010",
+        "status": "FAIL",
+        "evidence_text": "",
+        "rejection_reason_code": "MISSING_SPECIFIC_ACTION_OR_SCENE",
+        "confidence": 0.0
+    },
+    {
+        "item_id": "ITEM_011",
+        "status": "PASS",
+        "evidence_text": "영상 전체에서 'soonshot' 텍스트와 다양한 K-드라마 쇼트폼 제목으로 글로벌 숏폼 K-드라마 플랫폼으로서의 SOONSHOT에 초점이 맞춰짐",
+        "rejection_reason_code": "",
+        "confidence": 1.0
+    },
+    {
+        "item_id": "ITEM_012",
+        "status": "FAIL",
+        "evidence_text": "",
+        "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
+        "confidence": 0.0
+    },
+    {
+        "item_id": "ITEM_013",
+        "status": "FAIL",
+        "evidence_text": "",
+        "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
+        "confidence": 0.0
+    },
+    {
+        "item_id": "ITEM_014",
+        "status": "FAIL",
+        "evidence_text": "",
+        "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
+        "confidence": 0.0
+    }
+]

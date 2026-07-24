@@ -95,7 +95,11 @@ def evaluate_item(item, video, campaign) -> EvaluationOutcome:
     group = item.group
     requirement = item.requirement_text
 
-    if method in {"human_review", "multimodal_ai"} or group == "tone_and_mood":
+    if (
+        getattr(item, "need_human_check", False)
+        or method in {"human_review", "multimodal_ai"}
+        or group == "tone_and_mood"
+    ):
         return _review(f"'{requirement}' 항목은 MVP의 텍스트 규칙만으로 판단할 수 없어 사람 검수가 필요합니다.")
 
     if group == "video_length":
@@ -153,4 +157,3 @@ def evaluate_item(item, video, campaign) -> EvaluationOutcome:
         f"{source_name}에서 필수 키워드({', '.join(targets)})를 찾지 못했습니다.",
         reason,
     )
-

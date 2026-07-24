@@ -14,6 +14,7 @@ const SAMPLE = `제품명을 영상 내에서 1회 이상 언급해야 한다.
 타 브랜드 제품이 노출되면 안 된다.
 밝고 자연스러운 분위기로 제작해야 한다.`;
 const SAVE_DELAY_MS = 600;
+const NORMALIZATION_WARNING_KEY_PREFIX = "wemeet-normalization-warning";
 
 
 export default function GuidelineInput({ campaignId }: { campaignId: number }) {
@@ -124,6 +125,16 @@ export default function GuidelineInput({ campaignId }: { campaignId: number }) {
     if (hasUnsavedChanges.current) void saveDraft(latestText.current);
   }
 
+  function openChecklist(warning?: string) {
+    if (warning) {
+      window.sessionStorage.setItem(
+        `${NORMALIZATION_WARNING_KEY_PREFIX}-${campaignId}`,
+        warning,
+      );
+    }
+    router.push(`/campaigns/${campaignId}/checklist`);
+  }
+
   async function normalizeDocument(file: File) {
     setDocumentBusy(true);
     setDocumentMessage(`${file.name}을 읽고 CLOVA Studio로 정규화하는 중…`);
@@ -140,11 +151,15 @@ export default function GuidelineInput({ campaignId }: { campaignId: number }) {
       setDocumentMessage(`${result.filename} 정규화 완료 · ${result.item_count}개 항목`);
       setDocumentWarning(result.warning ?? "");
       hasUnsavedChanges.current = false;
-      router.push(`/campaigns/${campaignId}/checklist`);
+      openChecklist(result.warning ?? undefined);
     } catch (caught) {
       setDocumentMessage("");
       setHasClovaCsv(true);
-      setError(caught instanceof Error ? caught.message : "가이드 문서를 정규화하지 못했습니다.");
+      openChecklist(
+        caught instanceof Error
+          ? caught.message
+          : "가이드 문서를 정규화하지 못했습니다. 수정 화면에서 다시 확인해 주세요.",
+      );
     } finally {
       setDocumentBusy(false);
     }
@@ -165,10 +180,14 @@ export default function GuidelineInput({ campaignId }: { campaignId: number }) {
         body: JSON.stringify({ raw_guideline_text: text }),
       });
       hasUnsavedChanges.current = false;
-      router.push(`/campaigns/${campaignId}/checklist`);
+      openChecklist();
     } catch (caught) {
       setHasClovaCsv(true);
-      setError(caught instanceof Error ? caught.message : "체크리스트를 만들지 못했습니다.");
+      openChecklist(
+        caught instanceof Error
+          ? caught.message
+          : "체크리스트를 만들지 못했습니다. 수정 화면에서 다시 확인해 주세요.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -225,7 +244,7 @@ export default function GuidelineInput({ campaignId }: { campaignId: number }) {
           {hasClovaCsv && (
             <div className="debug-download-row">
               <a className="debug-download-link" href={`${API_BASE_URL}/guidelines/latest-clova-response`} download>
-                CLOVA 원본 CSV 다운로드
+                CLOVA 원본 JSON 다운로드
               </a>
               <a className="debug-download-link secondary" href={`${API_BASE_URL}/guidelines/latest-clova-repair-response`} download>
                 재수정 응답도 확인

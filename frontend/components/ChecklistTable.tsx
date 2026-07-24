@@ -12,9 +12,11 @@ const SAVE_DELAY_MS = 600;
 
 function guidelinePayload(item: GuidelineItem) {
   return {
+    alternative_group_id: item.alternative_group_id,
     source_page: item.source_page,
     guideline_type: item.guideline_type,
     original_clause: item.original_clause,
+    applicable_product: item.applicable_product,
     requirement_text: item.requirement_text,
     detection_method: item.detection_method,
     group: item.group,
@@ -22,6 +24,7 @@ function guidelinePayload(item: GuidelineItem) {
     fail_condition: item.fail_condition,
     critical_flag: item.critical_flag,
     score_weight: Number(item.score_weight),
+    need_human_check: item.need_human_check,
   };
 }
 
@@ -141,7 +144,7 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
               <span className={`type-chip type-${item.guideline_type}`}>{item.item_id}</span>
 
               <label className="compact-field source">
-                <FieldName>source</FieldName>
+                <FieldName>source_page</FieldName>
                 <input
                   value={item.source_page}
                   title={item.source_page}
@@ -151,8 +154,19 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
                 />
               </label>
 
+              <label className="compact-field product">
+                <FieldName>applicable_product</FieldName>
+                <input
+                  value={item.applicable_product}
+                  title={item.applicable_product}
+                  onChange={(event) => update(item.id, { applicable_product: event.target.value })}
+                  onBlur={() => flushSave(item.id)}
+                  aria-label={`${item.item_id} applicable_product`}
+                />
+              </label>
+
               <label className="compact-field type">
-                <FieldName>type</FieldName>
+                <FieldName>guideline_type</FieldName>
                 <select
                   value={item.guideline_type}
                   onChange={(event) => update(item.id, { guideline_type: event.target.value as GuidelineItem["guideline_type"] })}
@@ -166,7 +180,7 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
               </label>
 
               <label className="compact-field method">
-                <FieldName>method</FieldName>
+                <FieldName>detection_method</FieldName>
                 <select
                   value={item.detection_method}
                   onChange={(event) => update(item.id, { detection_method: event.target.value as GuidelineItem["detection_method"] })}
@@ -189,7 +203,7 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
               </label>
 
               <label className="compact-checkbox">
-                <FieldName>critical</FieldName>
+                <FieldName>critical_flag</FieldName>
                 <input
                   type="checkbox"
                   checked={item.critical_flag}
@@ -199,8 +213,19 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
                 />
               </label>
 
+              <label className="compact-checkbox">
+                <FieldName>need_human_check</FieldName>
+                <input
+                  type="checkbox"
+                  checked={item.need_human_check}
+                  onChange={(event) => update(item.id, { need_human_check: event.target.checked })}
+                  onBlur={() => flushSave(item.id)}
+                  aria-label={`${item.item_id} need_human_check`}
+                />
+              </label>
+
               <label className="compact-field weight">
-                <FieldName>weight</FieldName>
+                <FieldName>score_weight</FieldName>
                 <input
                   type="number"
                   min="0.1"
@@ -214,6 +239,18 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
             </div>
 
             <div className="compact-sub-row">
+              <label className="compact-field alternative">
+                <FieldName>alternative_group_id</FieldName>
+                <input
+                  value={item.alternative_group_id}
+                  title={item.alternative_group_id}
+                  placeholder="ALT_001"
+                  onChange={(event) => update(item.id, { alternative_group_id: event.target.value })}
+                  onBlur={() => flushSave(item.id)}
+                  aria-label={`${item.item_id} alternative_group_id`}
+                />
+              </label>
+
               <label className="compact-field original">
                 <FieldName>original_clause</FieldName>
                 <input

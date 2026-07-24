@@ -48,9 +48,20 @@ class DocumentNormalizationRead(BaseModel):
 
 
 class GuidelineItemUpdate(BaseModel):
+    alternative_group_id: str = Field(
+        default="",
+        max_length=30,
+        pattern=r"^(?:|ALT_\d{3})$",
+    )
     source_page: str = Field(default="", max_length=80)
     guideline_type: GuidelineType
     original_clause: str = Field(min_length=1)
+    applicable_product: str = Field(
+        default="UNSPECIFIED",
+        min_length=1,
+        max_length=100,
+        pattern=r"^(?:product[1-3](?:\|product[1-3]){0,2}|ALL|UNSPECIFIED)$",
+    )
     requirement_text: str = Field(min_length=1)
     group: str = Field(min_length=1, max_length=80)
     detection_method: DetectionMethod
@@ -58,6 +69,7 @@ class GuidelineItemUpdate(BaseModel):
     fail_condition: str = Field(min_length=1)
     critical_flag: bool = False
     score_weight: float = Field(gt=0, le=100)
+    need_human_check: bool = False
 
 
 class GuidelineItemRead(GuidelineItemUpdate):
@@ -93,6 +105,10 @@ class CampaignVideoHistoryRead(BaseModel):
     score: float | None
     final_verdict: str | None
     summary_text: str | None
+
+
+class VideoAnalyzeRequest(BaseModel):
+    prompt_text: str = Field(default="", max_length=50_000)
 
 
 class ItemResultOverride(BaseModel):

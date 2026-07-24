@@ -20,7 +20,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(
     title="WeMeet UGC Guideline Evaluator",
-    description="외부 AI 없이 로컬 입력 텍스트로 UGC 가이드라인 준수 여부를 평가하는 MVP API",
+    description="MP4 증거, 정규화 JSON, 캠페인 프롬프트로 UGC 가이드라인 준수 여부를 평가하는 API",
     version="0.1.0",
     lifespan=lifespan,
 )
