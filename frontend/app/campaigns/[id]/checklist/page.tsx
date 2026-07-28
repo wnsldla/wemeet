@@ -38,7 +38,6 @@ export default function ChecklistPage() {
       <PageHeader
         eyebrow="Step 3 · Normalized Guidelines"
         title="정규화 가이드라인"
-        description="CLOVA가 만든 JSON 평가 항목을 확인하고 필요한 필드를 바로 수정합니다."
         backHref={`/campaigns/${id}`}
         backLabel="캠페인으로"
       />
@@ -46,7 +45,7 @@ export default function ChecklistPage() {
         <span>1. 기본 정보</span>
         <span>2. 가이드라인</span>
         <span className="active">3. 정규화 결과</span>
-        <span>4. 영상 평가</span>
+        <span>4. UGC 영상 컨텐츠 평가</span>
       </div>
 
       {error && <p className="alert alert-error">{error}</p>}
@@ -67,15 +66,15 @@ export default function ChecklistPage() {
               </div>
               <div className="csv-download-actions">
                 <a className="debug-download-link" href={`${API_BASE_URL}/campaigns/${id}/guidelines.json`} download>
-                  결과 JSON 다운로드
+                  JSON으로 다운로드
                 </a>
                 <a className="debug-download-link secondary" href={`${API_BASE_URL}/campaigns/${id}/guidelines.csv`} download>
-                  CSV도 다운로드
+                  CSV로 다운로드
                 </a>
               </div>
             </div>
           )}
-          <ChecklistTable initialItems={items} />
+          <ChecklistTable campaignId={id} initialItems={items} />
         </>
       )}
 

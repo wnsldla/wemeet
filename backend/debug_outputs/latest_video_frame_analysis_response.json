@@ -2,55 +2,55 @@
   "frames": [
     {
       "frame_index": 1,
-      "timestamp_label": "2.985초 부근",
-      "visible_text": ["hersteller", "washing away the day's fatigue is my favorite ritual"],
-      "objects": ["투명한 유리병", "금색 용기", "손"],
-      "brands_logos": ["hersteller"],
-      "scene": "어둡고 따뜻한 분위기의 욕실 내부.",
-      "actions": ["손으로 샤워기를 조절하며 물을 틀고 있음"],
-      "visual_style": "따뜻한 색조와 부드러운 조명"
+      "timestamp_label": "1.285초 부근",
+      "visible_text": ["After"],
+      "objects": ["사람", "목걸이", "나무 문", "포스터"],
+      "brands_logos": [],
+      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
+      "actions": ["머리를 만지고 있음"],
+      "visual_style": "밝고 자연스러운 조명."
     },
     {
       "frame_index": 2,
-      "timestamp_label": "14.925초 부근",
-      "visible_text": ["Next I lock it", "delivers instant", "Attach it"],
-      "objects": ["투명한 포장지에 담긴 화장품 샘플들", "목걸이", "팔찌"],
-      "brands_logos": [],
-      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
-      "actions": ["손으로 화장품 샘플들을 보여주고 있음"],
-      "visual_style": "부드러운 조명과 따뜻한 색조"
+      "timestamp_label": "6.426초 부근",
+      "visible_text": ["Before", "From flat to fluffy", "Lightweight formula", "No sticky feel"],
+      "objects": ["사람", "목걸이", "파란색 용기", "분홍색 장미 꽃다발", "나무 문", "포스터"],
+      "brands_logos": ["모로칸오일"],
+      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
+      "actions": ["파란색 용기를 들고 있음"],
+      "visual_style": "밝고 자연스러운 조명."
     },
     {
       "frame_index": 3,
-      "timestamp_label": "29.85초 부근",
-      "visible_text": ["Attach it"],
-      "objects": ["하얀색 상의", "목걸이", "팔찌"],
-      "brands_logos": [],
-      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
-      "actions": ["손으로 목과 어깨를 만지고 있음"],
-      "visual_style": "부드러운 조명과 따뜻한 색조"
+      "timestamp_label": "12.851초 부근",
+      "visible_text": ["Flyaways everywhere?", "REST & GLOW"],
+      "objects": ["사람", "줄무늬 상의", "거울", "나무 문", "포스터"],
+      "brands_logos": ["REST & GLOW"],
+      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
+      "actions": ["머리에 제품을 바르고 있음"],
+      "visual_style": "밝고 자연스러운 조명."
     },
     {
       "frame_index": 4,
-      "timestamp_label": "44.775초 부근",
-      "visible_text": ["Search H"],
-      "objects": ["손에 든 투명한 화장품 용기", "검은색 뚜껑이 달린 갈색 병"],
+      "timestamp_label": "19.277초 부근",
+      "visible_text": ["Natural hold, all day✨"],
+      "objects": ["사람", "줄무늬 상의", "나무 문", "포스터"],
       "brands_logos": [],
-      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
-      "actions": ["손으로 화장품 용기를 보여주고 있음"],
-      "visual_style": "부드러운 조명과 따뜻한 색조"
+      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
+      "actions": ["머리를 묶어 올림"],
+      "visual_style": "밝고 자연스러운 조명."
     },
     {
       "frame_index": 5,
-      "timestamp_label": "56.715초 부근",
-      "visible_text": ["Search H"],
-      "objects": ["손에 든 투명한 화장품 용기", "검은색 뚜껑이 달린 갈색 병"],
+      "timestamp_label": "24.418초 부근",
+      "visible_text": [],
+      "objects": ["사람", "줄무늬 상의", "나무 문", "포스터"],
       "brands_logos": [],
-      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
-      "actions": ["손으로 화장품 용기를 보여주고 있음"],
-      "visual_style": "부드러운 조명과 따뜻한 색조"
+      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
+      "actions": ["카메라를 향해 돌아봄"],
+      "visual_style": "밝고 자연스러운 조명."
     }
   ],
-  "video_visual_summary": "이 영상은 일상적인 루틴의 일환으로 샤워를 하며 피로를 씻어내는 모습을 보여줍니다. 이후에는 화장품 제품을 소개하며, 부드럽고 따뜻한 조명 아래에서 제품을 자세히 보여주는 장면들이 이어집니다.",
+  "video_visual_summary": "이 영상은 평평한 앞머리를 풍성하게 만드는 과정을 보여줍니다. 다양한 헤어 제품을 사용하여 머리카락에 볼륨을 더하고, 최종적으로 자연스럽고 하루 종일 유지되는 스타일을 완성합니다.",
   "uncertainties": []
 }

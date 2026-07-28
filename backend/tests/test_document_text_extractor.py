@@ -16,6 +16,9 @@ def test_extract_docx_reads_paragraphs_and_tables():
 
     result = extract_document_text("guide.docx", buffer.getvalue())
 
-    assert result.document_type == "docx"
+    # DOCX is converted to a paginated PDF so source_page is never empty.
+    assert result.document_type == "pdf"
+    assert result.page_count and result.page_count >= 1
+    assert "[PAGE 1]" in result.text
     assert "제품명을 한 번 이상 언급하세요." in result.text
     assert "금지 | 경쟁사 로고 노출" in result.text

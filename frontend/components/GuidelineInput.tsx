@@ -8,11 +8,6 @@ import { API_BASE_URL, fetchJson } from "@/lib/api";
 import type { CampaignGuideline, DocumentNormalization, GuidelineItem } from "@/lib/types";
 
 
-const SAMPLE = `제품명을 영상 내에서 1회 이상 언급해야 한다.
-영상 초반에 제품 패키지가 노출되어야 한다.
-#carrotsbeauty 해시태그를 캡션에 포함해야 한다.
-타 브랜드 제품이 노출되면 안 된다.
-밝고 자연스러운 분위기로 제작해야 한다.`;
 const SAVE_DELAY_MS = 600;
 const NORMALIZATION_WARNING_KEY_PREFIX = "wemeet-normalization-warning";
 
@@ -195,12 +190,8 @@ export default function GuidelineInput({ campaignId }: { campaignId: number }) {
 
   return (
     <form className="form-card" onSubmit={onSubmit}>
-      <div className="section-heading inline-heading">
-        <div>
-          <h2>가이드라인 원문</h2>
-          <p>PDF·DOCX를 올리거나 원문을 직접 입력하면 CLOVA Studio가 평가 항목으로 정규화합니다.</p>
-        </div>
-        <button className="text-button" type="button" onClick={() => updateText(SAMPLE)}>샘플 불러오기</button>
+      <div className="section-heading">
+        <h2>가이드라인 원문</h2>
       </div>
       <label className={`pdf-drop ${documentBusy ? "is-busy" : ""}`}>
         <input
@@ -255,7 +246,7 @@ export default function GuidelineInput({ campaignId }: { campaignId: number }) {
       )}
       <div className="form-actions">
         <button className="button button-primary" disabled={submitting || !isDraftLoaded || !text.trim()} type="submit">
-          {submitting ? "CLOVA Studio가 정규화하는 중…" : "CLOVA Studio로 체크리스트 생성"}
+          {submitting ? "체크리스트 생성 중…" : "체크리스트 생성"}
         </button>
       </div>
     </form>

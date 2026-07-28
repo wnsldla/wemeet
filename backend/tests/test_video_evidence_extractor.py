@@ -51,6 +51,23 @@ def test_build_frame_analysis_messages_embeds_up_to_five_images(tmp_path):
     assert "10초 부근" in messages[2]["content"][1]["text"]
 
 
+def test_build_frame_analysis_messages_downscales_oversized_frames(tmp_path):
+    from io import BytesIO
+
+    from PIL import Image
+
+    frame_path = tmp_path / "sample_frame_01.jpg"
+    Image.new("RGB", (1080, 2400), (120, 60, 30)).save(frame_path, "JPEG")
+
+    messages = build_frame_analysis_messages([frame_path], 40.0, "프롬프트")
+
+    data_uri = messages[1]["content"][0]["dataUri"]["data"]
+    assert data_uri.startswith("data:image/jpeg;base64,")
+    decoded = base64.b64decode(data_uri.split(",", 1)[1])
+    width, height = Image.open(BytesIO(decoded)).size
+    assert max(width, height) <= 1280
+
+
 def test_parse_frame_analysis_response_extracts_visible_text():
     content = json.dumps(
         {

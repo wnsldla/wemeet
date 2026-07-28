@@ -34,10 +34,17 @@ function FieldName({ children }: { children: string }) {
 }
 
 
-export default function ChecklistTable({ initialItems }: { initialItems: GuidelineItem[] }) {
+export default function ChecklistTable({
+  campaignId,
+  initialItems,
+}: {
+  campaignId: number;
+  initialItems: GuidelineItem[];
+}) {
   const [items, setItems] = useState(initialItems);
   const [savingIds, setSavingIds] = useState<Set<number>>(() => new Set());
   const [message, setMessage] = useState("");
+  const [adding, setAdding] = useState(false);
   const saveTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const pendingItems = useRef(new Map<number, GuidelineItem>());
 
@@ -96,6 +103,44 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
     if (item) void saveItem(item);
   }
 
+  async function addItem() {
+    setAdding(true);
+    setMessage("새 항목을 추가하는 중...");
+    try {
+      const created = await fetchJson<GuidelineItem>(
+        `/campaigns/${campaignId}/guideline-items`,
+        { method: "POST" },
+      );
+      setItems((current) => [...current, created]);
+      setMessage("새 항목을 추가했습니다. 내용을 입력해 주세요.");
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : "항목을 추가하지 못했습니다.");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  async function deleteItem(item: GuidelineItem) {
+    const confirmed = window.confirm(
+      `“${item.item_id}” 평가 항목을 삭제할까요?\n이 항목의 평가 결과도 함께 삭제됩니다.`,
+    );
+    if (!confirmed) return;
+
+    const existingTimer = saveTimers.current.get(item.id);
+    if (existingTimer) clearTimeout(existingTimer);
+    saveTimers.current.delete(item.id);
+    pendingItems.current.delete(item.id);
+
+    setMessage("항목을 삭제하는 중...");
+    try {
+      await fetchJson<void>(`/guideline-items/${item.id}`, { method: "DELETE" });
+      setItems((current) => current.filter((current_item) => current_item.id !== item.id));
+      setMessage("항목을 삭제했습니다.");
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : "항목을 삭제하지 못했습니다.");
+    }
+  }
+
   useEffect(() => {
     const persistPendingItems = () => {
       saveTimers.current.forEach((timer) => clearTimeout(timer));
@@ -122,6 +167,10 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
       <div className="empty-state">
         <h2>변환된 평가 항목이 없습니다</h2>
         <p>먼저 가이드라인 문서를 업로드하거나 내용을 입력해 주세요.</p>
+        <button className="button button-primary button-small" type="button" onClick={addItem} disabled={adding}>
+          {adding ? "추가 중..." : "빈 평가 항목 추가"}
+        </button>
+        {message && <p className="save-message" role="status">{message}</p>}
       </div>
     );
   }
@@ -130,11 +179,16 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
     <section className="normalized-panel compact-normalized-panel">
       <div className="table-toolbar normalized-toolbar">
         <span><strong>{items.length}</strong>개 평가 항목</span>
-        {(savingIds.size > 0 || message) && (
-          <span className="save-message" role="status">
-            {savingIds.size > 0 ? "저장 중..." : message}
-          </span>
-        )}
+        <div className="normalized-toolbar-actions">
+          {(savingIds.size > 0 || message) && (
+            <span className="save-message" role="status">
+              {savingIds.size > 0 ? "저장 중..." : message}
+            </span>
+          )}
+          <button className="button button-primary button-small" type="button" onClick={addItem} disabled={adding}>
+            {adding ? "추가 중..." : "＋ 항목 추가"}
+          </button>
+        </div>
       </div>
 
       <div className="compact-normalized-list">
@@ -294,6 +348,17 @@ export default function ChecklistTable({ initialItems }: { initialItems: Guideli
                   aria-label={`${item.item_id} fail_condition`}
                 />
               </label>
+            </div>
+
+            <div className="compact-item-footer">
+              <button
+                className="button button-danger button-small"
+                type="button"
+                onClick={() => deleteItem(item)}
+                aria-label={`${item.item_id} 항목 삭제`}
+              >
+                항목 삭제
+              </button>
             </div>
           </article>
         ))}

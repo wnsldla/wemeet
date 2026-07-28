@@ -2,50 +2,99 @@
   "items": [
     {
       "item_id": "ITEM_001",
-      "status": "PASS",
-      "evidence_text": "",
-      "rejection_reason_code": "",
-      "confidence": 1
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "비디오에서 해외에서 사랑받는 빠르고 중독성 있는 K-드라마 쇼트폼에 대한 직접적인 언급이나 시각적 증거가 확인되지 않아 판단이 어려움",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.7
     },
     {
       "item_id": "ITEM_002",
       "status": "PASS",
-      "evidence_text": "",
+      "evidence_text": "비디오의 시각적 스타일이 자연스러운 조명과 일상적인 분위기를 보여주며, 가볍고 자연스러운 톤을 유지하고 있음",
       "rejection_reason_code": "",
-      "confidence": 1
+      "confidence": 0.85
     },
     {
       "item_id": "ITEM_003",
-      "status": "FAIL",
-      "evidence_text": "00:02-00:04 시각 'A hydrating fragrance routine' 텍스트와 함께 손으로 로션 병을 집어 드는 동작이 보임. 이는 Nearby Body Wash와 Body Lotion을 사용하여 아침 루틴을 시작하는 장면으로 해석됨",
-      "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
-      "confidence": 1
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "사용된 객체나 장면이 제공된 자산인지 여부를 확인할 수 있는 충분한 정보가 없음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.6
     },
     {
       "item_id": "ITEM_004",
-      "status": "FAIL",
-      "evidence_text": "00:02-00:04 시각 손으로 로션 병을 집어 드는 동작이 보이며, 이는 Nearby Body Lotion을 팔이나 다리에 바르는 장면으로 해석됨",
-      "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
-      "confidence": 1
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
     },
     {
       "item_id": "ITEM_005",
-      "status": "FAIL",
-      "evidence_text": "세 가지 Nearby Scented Balm의 소개나 사용법이 누락됨",
-      "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
-      "confidence": 0
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
     },
     {
       "item_id": "ITEM_006",
-      "status": "FAIL",
-      "evidence_text": "Nearby Scented Balm의 Signature Keyring 부착 및 일상 휴대 장면이 누락됨",
-      "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
-      "confidence": 0
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
     },
     {
       "item_id": "ITEM_007",
-      "status": "PASS",
-      "evidence_text": "00:02-00:04 시각 'A hydrating fragrance routine' 텍스트가 보이며, 이는 오프닝 훅으로 사용된 것으로 해석됨",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
+    },
+    {
+      "item_id": "ITEM_008",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
+    },
+    {
+      "item_id": "ITEM_009",
+      "status": "FAIL",
+      "evidence_text": "앱이 한국 외 전 세계에서 이용 가능하다는 명시적인 언급이 비디오에서 확인되지 않음",
+      "rejection_reason_code": "MISSING_REQUIRED_MENTION",
+      "confidence": 0.9
+    },
+    {
+      "item_id": "ITEM_010",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
+    },
+    {
+      "item_id": "ITEM_011",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
+    },
+    {
+      "item_id": "ITEM_012",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
+    },
+    {
+      "item_id": "ITEM_013",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
+      "rejection_reason_code": "",
+      "confidence": 0.5
+    },
+    {
+      "item_id": "ITEM_014",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "",
       "rejection_reason_code": "",
       "confidence": 0.5
     }
