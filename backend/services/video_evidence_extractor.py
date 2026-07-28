@@ -1,4 +1,5 @@
 import base64
+import io
 import json
 import os
 import re
@@ -24,6 +25,10 @@ REPAIRED_FRAME_RESPONSE_PATH = (
     / "latest_video_frame_analysis_repair_response.json"
 )
 MAX_FRAME_COUNT = 5
+# Keep frames within CLOVA's accepted image bounds. Over-tall portrait frames or
+# oversized files otherwise fail with HTTP 400 40063 "Invalid image size".
+MAX_FRAME_DIMENSION = 1280
+MAX_FRAME_BYTES = 5 * 1024 * 1024
 AUTO_FRAME_OCR_MARKER = "[AUTO_FRAME_OCR]"
 AUTO_FRAME_ANALYSIS_MARKER = "[AUTO_FRAME_ANALYSIS]"
 FRAME_ARRAY_FIELDS = (
@@ -100,6 +105,48 @@ def _frame_mime_type(frame_path: Path) -> str:
     }.get(frame_path.suffix.lower(), "image/jpeg")
 
 
+def _prepare_frame(frame_path: Path) -> tuple[bytes, str]:
+    """Return frame bytes bounded to CLOVA's image limits.
+
+    Frames within bounds are sent untouched. Over-large frames are downscaled
+    and re-encoded as JPEG. If the bytes are not a decodable image, they are
+    passed through unchanged so callers behave exactly as before.
+    """
+    original = frame_path.read_bytes()
+    default_mime = _frame_mime_type(frame_path)
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return original, default_mime
+
+    try:
+        with Image.open(io.BytesIO(original)) as image:
+            image = ImageOps.exif_transpose(image)
+            width, height = image.size
+            longest = max(width, height)
+            if longest <= MAX_FRAME_DIMENSION and len(original) <= MAX_FRAME_BYTES:
+                return original, default_mime
+
+            if image.mode not in ("RGB", "L"):
+                image = image.convert("RGB")
+            if longest > MAX_FRAME_DIMENSION:
+                ratio = MAX_FRAME_DIMENSION / longest
+                image = image.resize(
+                    (max(1, round(width * ratio)), max(1, round(height * ratio)))
+                )
+
+            quality = 82
+            buffer = io.BytesIO()
+            image.save(buffer, format="JPEG", quality=quality)
+            while buffer.tell() > MAX_FRAME_BYTES and quality > 40:
+                quality -= 15
+                buffer = io.BytesIO()
+                image.save(buffer, format="JPEG", quality=quality)
+            return buffer.getvalue(), "image/jpeg"
+    except Exception:
+        return original, default_mime
+
+
 def resolve_video_path(video) -> Path:
     path = Path(video.file_path)
     resolved = path.resolve() if path.is_absolute() else (BACKEND_DIR / path).resolve()
@@ -131,8 +178,9 @@ def build_frame_analysis_messages(
     messages: list[dict] = [{"role": "system", "content": prompt_text}]
     frame_count = len(frame_paths)
     for index, frame_path in enumerate(frame_paths):
-        encoded = base64.b64encode(frame_path.read_bytes()).decode("ascii")
-        data_uri = f"data:{_frame_mime_type(frame_path)};base64,{encoded}"
+        frame_bytes, mime_type = _prepare_frame(frame_path)
+        encoded = base64.b64encode(frame_bytes).decode("ascii")
+        data_uri = f"data:{mime_type};base64,{encoded}"
         timestamp = _frame_timestamp(index, frame_count, duration_seconds)
         timestamp_label = (
             f"{timestamp:g}초 부근"

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import CampaignDeleteButton from "@/components/CampaignDeleteButton";
 import PageHeader from "@/components/PageHeader";
 import VideoUploadForm from "@/components/VideoUploadForm";
-import { fetchJson } from "@/lib/api";
+import { API_BASE_URL, fetchJson } from "@/lib/api";
 import type { Campaign } from "@/lib/types";
 
 
@@ -15,6 +15,7 @@ export default function DashboardPage() {
   const [selectedCampaignId, setSelectedCampaignId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     fetchJson<Campaign[]>("/campaigns")
@@ -77,8 +78,47 @@ export default function DashboardPage() {
 
       <section className="campaign-section">
         <PageHeader eyebrow="Campaigns" title="캠페인" description="진행 중인 UGC 검수 캠페인을 선택하세요." />
-        <div className="campaign-grid">
-          {campaigns.map((campaign) => (
+        <div className="campaign-toolbar">
+          <div className="campaign-search">
+            <span className="campaign-search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="캠페인명, 브랜드, 제품으로 검색"
+              aria-label="캠페인 검색"
+            />
+            {query && (
+              <button type="button" className="campaign-search-clear" onClick={() => setQuery("")} aria-label="검색어 지우기">✕</button>
+            )}
+          </div>
+          <a
+            className="button button-ghost campaign-export-button"
+            href={`${API_BASE_URL}/exports/videos.csv`}
+            download
+          >
+            영상 CSV 내보내기
+          </a>
+        </div>
+        {(() => {
+          const normalizedQuery = query.trim().toLowerCase();
+          const visibleCampaigns = normalizedQuery
+            ? campaigns.filter((campaign) =>
+                [campaign.name, campaign.brand_name, campaign.product_name]
+                  .some((field) => field.toLowerCase().includes(normalizedQuery)),
+              )
+            : campaigns;
+          if (campaigns.length > 0 && visibleCampaigns.length === 0) {
+            return (
+              <div className="empty-state compact-empty">
+                <h3>“{query}”에 해당하는 캠페인이 없습니다</h3>
+                <p>다른 검색어를 입력해 보세요.</p>
+              </div>
+            );
+          }
+          return (
+            <div className="campaign-grid">
+              {visibleCampaigns.map((campaign) => (
             <div className="campaign-card-wrap" key={campaign.id}>
               <Link href={`/campaigns/${campaign.id}`} className="campaign-card">
                 <div className="campaign-card-top"><span className="campaign-index">#{String(campaign.id).padStart(3, "0")}</span></div>
@@ -92,9 +132,11 @@ export default function DashboardPage() {
                 onDeleted={removeCampaign}
                 className="campaign-card-delete"
               />
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          );
+        })()}
       </section>
     </>
   );

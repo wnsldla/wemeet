@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import CampaignDeleteButton from "@/components/CampaignDeleteButton";
+import VideoDeleteButton from "@/components/VideoDeleteButton";
 import PageHeader from "@/components/PageHeader";
 import { fetchJson } from "@/lib/api";
 import type { Campaign, CampaignVideoHistory } from "@/lib/types";
@@ -24,6 +25,10 @@ export default function CampaignDetailPage() {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [videoHistory, setVideoHistory] = useState<CampaignVideoHistory[] | null>(null);
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [editForm, setEditForm] = useState({ name: "", brand_name: "", product_name: "" });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState("");
 
   useEffect(() => {
     if (Number.isNaN(id)) return;
@@ -38,18 +43,93 @@ export default function CampaignDetailPage() {
       .catch((caught) => setError(caught instanceof Error ? caught.message : "캠페인을 불러오지 못했습니다."));
   }, [id]);
 
+  function startEditing() {
+    if (!campaign) return;
+    setEditForm({
+      name: campaign.name,
+      brand_name: campaign.brand_name,
+      product_name: campaign.product_name,
+    });
+    setEditError("");
+    setEditing(true);
+  }
+
+  async function saveEditing() {
+    setSavingEdit(true);
+    setEditError("");
+    try {
+      const updated = await fetchJson<Campaign>(`/campaigns/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(editForm),
+      });
+      setCampaign(updated);
+      setEditing(false);
+    } catch (caught) {
+      setEditError(caught instanceof Error ? caught.message : "캠페인을 수정하지 못했습니다.");
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
+  function handleVideoDeleted(videoId: number) {
+    setVideoHistory((current) =>
+      current ? current.filter((video) => video.id !== videoId) : current,
+    );
+  }
+
   if (error) return <p className="alert alert-error">{error}</p>;
   if (!campaign) return <div className="loading-card">캠페인을 불러오는 중…</div>;
 
   return (
     <div className="content-wide">
       <PageHeader eyebrow={`Campaign #${campaign.id}`} title={campaign.name} description="가이드라인 등록부터 영상 평가까지 순서대로 진행하세요." backHref="/" backLabel="캠페인 목록" />
-      <section className="campaign-overview">
-        <div><span>브랜드</span><strong>{campaign.brand_name}</strong></div>
-        <div><span>평가 제품</span><strong>{campaign.product_name}</strong></div>
-        <div><span>생성일</span><strong>{new Date(campaign.created_at).toLocaleDateString("ko-KR")}</strong></div>
-      </section>
+      {editing ? (
+        <section className="form-card campaign-edit-card">
+          <div className="form-grid">
+            <label className="field field-wide">
+              <span>캠페인명</span>
+              <input
+                required
+                value={editForm.name}
+                onChange={(event) => setEditForm({ ...editForm, name: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>브랜드명</span>
+              <input
+                required
+                value={editForm.brand_name}
+                onChange={(event) => setEditForm({ ...editForm, brand_name: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>제품명</span>
+              <input
+                required
+                value={editForm.product_name}
+                onChange={(event) => setEditForm({ ...editForm, product_name: event.target.value })}
+              />
+            </label>
+          </div>
+          {editError && <p className="alert alert-error" role="alert">{editError}</p>}
+          <div className="form-actions campaign-edit-actions">
+            <button className="button button-ghost" type="button" onClick={() => setEditing(false)} disabled={savingEdit}>취소</button>
+            <button className="button button-primary" type="button" onClick={saveEditing} disabled={savingEdit || !editForm.name || !editForm.brand_name || !editForm.product_name}>
+              {savingEdit ? "저장 중…" : "기본 정보 저장"}
+            </button>
+          </div>
+        </section>
+      ) : (
+        <section className="campaign-overview">
+          <div><span>브랜드</span><strong>{campaign.brand_name}</strong></div>
+          <div><span>평가 제품</span><strong>{campaign.product_name}</strong></div>
+          <div><span>생성일</span><strong>{new Date(campaign.created_at).toLocaleDateString("ko-KR")}</strong></div>
+        </section>
+      )}
       <div className="campaign-management">
+        {!editing && (
+          <button className="button button-ghost button-small" type="button" onClick={startEditing}>기본 정보 수정</button>
+        )}
         <CampaignDeleteButton
           campaignId={campaign.id}
           campaignName={campaign.name}
@@ -97,10 +177,19 @@ export default function CampaignDetailPage() {
                   <span className="history-arrow" aria-hidden="true">{video.analyzed ? "→" : ""}</span>
                 </>
               );
-              return video.analyzed ? (
-                <Link className="video-history-item" href={`/videos/${video.id}/result`} key={video.id}>{content}</Link>
-              ) : (
-                <div className="video-history-item history-pending" key={video.id}>{content}</div>
+              return (
+                <div className="video-history-row" key={video.id}>
+                  {video.analyzed ? (
+                    <Link className="video-history-item" href={`/videos/${video.id}/result`}>{content}</Link>
+                  ) : (
+                    <div className="video-history-item history-pending">{content}</div>
+                  )}
+                  <VideoDeleteButton
+                    videoId={video.id}
+                    filename={video.filename}
+                    onDeleted={handleVideoDeleted}
+                  />
+                </div>
               );
             })}
           </div>

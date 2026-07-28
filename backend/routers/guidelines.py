@@ -1,6 +1,7 @@
 import csv
 import io
 import json
+import re
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import FileResponse, Response
@@ -24,6 +25,31 @@ from services.guideline_normalizer import normalize_guidelines
 
 router = APIRouter(tags=["guidelines"])
 MAX_DOCUMENT_SIZE = 20 * 1024 * 1024
+
+# Caption hashtag / account-mention guidelines can't be judged from the video
+# itself, so they are force-excluded from the evaluation checklist.
+EXCLUDED_ITEM_KEYWORDS = ("해시태그", "계정", "#", "@")
+_EXCLUSION_SCAN_FIELDS = (
+    "requirement_text",
+    "original_clause",
+    "pass_condition",
+    "fail_condition",
+    "group",
+)
+
+
+def _is_excluded_guideline(item: dict) -> bool:
+    haystack = " ".join(
+        str(item.get(field, "") or "") for field in _EXCLUSION_SCAN_FIELDS
+    )
+    return any(keyword in haystack for keyword in EXCLUDED_ITEM_KEYWORDS)
+
+
+def _drop_excluded_guidelines(normalized: list[dict]) -> list[dict]:
+    kept = [item for item in normalized if not _is_excluded_guideline(item)]
+    for index, item in enumerate(kept, start=1):
+        item["item_id"] = f"ITEM_{index:03d}"
+    return kept
 
 
 def _normalize_with_fallback(
@@ -140,7 +166,7 @@ def _replace_campaign_guidelines(
     db.flush()
 
     prepared_items = []
-    for item in normalized:
+    for item in _drop_excluded_guidelines(normalized):
         prepared = {
             **item,
             "alternative_group_id": item.get("alternative_group_id", ""),
@@ -313,6 +339,52 @@ def list_guidelines(campaign_id: int, db: Session = Depends(get_db)):
     ).all()
 
 
+def _next_item_id(campaign_id: int, db: Session) -> str:
+    existing_ids = db.scalars(
+        select(models.GuidelineItem.item_id).where(
+            models.GuidelineItem.campaign_id == campaign_id
+        )
+    ).all()
+    max_index = 0
+    for existing in existing_ids:
+        match = re.fullmatch(r"ITEM_(\d+)", existing or "")
+        if match:
+            max_index = max(max_index, int(match.group(1)))
+    return f"ITEM_{max_index + 1:03d}"
+
+
+@router.post(
+    "/campaigns/{campaign_id}/guideline-items",
+    response_model=schemas.GuidelineItemRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_guideline_item(campaign_id: int, db: Session = Depends(get_db)):
+    if db.get(models.Campaign, campaign_id) is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+
+    item = models.GuidelineItem(
+        campaign_id=campaign_id,
+        item_id=_next_item_id(campaign_id, db),
+        alternative_group_id="",
+        source_page="",
+        guideline_type="do",
+        group="기타",
+        original_clause="새 평가 항목",
+        applicable_product="UNSPECIFIED",
+        requirement_text="새 평가 항목",
+        detection_method="human_review",
+        critical_flag=False,
+        score_weight=1.0,
+        need_human_check=True,
+        pass_condition="통과 조건을 입력하세요.",
+        fail_condition="반려 조건을 입력하세요.",
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return item
+
+
 @router.put("/guideline-items/{guideline_item_id}", response_model=schemas.GuidelineItemRead)
 def update_guideline_item(
     guideline_item_id: int,
@@ -327,3 +399,16 @@ def update_guideline_item(
     db.commit()
     db.refresh(item)
     return item
+
+
+@router.delete(
+    "/guideline-items/{guideline_item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_guideline_item(guideline_item_id: int, db: Session = Depends(get_db)):
+    item = db.get(models.GuidelineItem, guideline_item_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="가이드 항목을 찾을 수 없습니다.")
+    db.delete(item)
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

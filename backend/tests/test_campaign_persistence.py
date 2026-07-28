@@ -52,6 +52,37 @@ def test_normalize_updates_saved_guideline_source(client):
     assert source.json()["raw_guideline_text"] == raw_text
 
 
+def test_hashtag_and_account_guidelines_are_excluded(client):
+    campaign_id = create_campaign(client)
+    normalized = client.post(
+        f"/campaigns/{campaign_id}/guidelines/normalize",
+        json={
+            "raw_guideline_text": (
+                "제품명을 영상에서 언급해야 한다.\n"
+                "캡션에 #브랜드 해시태그를 포함해야 한다.\n"
+                "브랜드 공식 계정을 태그해야 한다.\n"
+                "@브랜드 멘션을 추가해야 한다.\n"
+                "타 브랜드 제품이 노출되면 안 된다."
+            )
+        },
+    )
+    assert normalized.status_code == 201
+    items = normalized.json()
+
+    # Hashtag(#, 해시태그), account(계정), mention(@) guidelines are dropped.
+    assert len(items) == 2
+    clauses = [item["original_clause"] for item in items]
+    assert clauses == [
+        "제품명을 영상에서 언급해야 한다.",
+        "타 브랜드 제품이 노출되면 안 된다.",
+    ]
+    for keyword in ("해시태그", "계정", "#", "@"):
+        assert all(keyword not in clause for clause in clauses)
+
+    # Remaining items are renumbered sequentially.
+    assert [item["item_id"] for item in items] == ["ITEM_001", "ITEM_002"]
+
+
 def test_normalized_guidelines_csv_contains_latest_saved_values(client):
     campaign_id = create_campaign(client)
     normalized = client.post(
@@ -282,6 +313,55 @@ def test_document_normalization_returns_warning_with_fallback_items(client, monk
     assert response.status_code == 201
     assert response.json()["item_count"] == 1
     assert "수정 가능한 임시 항목" in response.json()["warning"]
+
+
+def test_export_videos_csv(client, monkeypatch):
+    monkeypatch.setenv("VIDEO_EVALUATION_PROVIDER", "rule_based")
+    campaign_id = create_campaign(client)  # brand_name "테스트 브랜드", product "선크림"
+    client.post(
+        f"/campaigns/{campaign_id}/guidelines/normalize",
+        json={"raw_guideline_text": "제품명을 언급해야 한다."},
+    )
+    analyzed = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files={"file": ("analyzed.mp4", b"video", "video/mp4")},
+        data={"transcript_text": "선크림을 사용했습니다."},
+    )
+    analyzed_id = analyzed.json()["id"]
+    assert client.post(f"/videos/{analyzed_id}/analyze").status_code == 200
+
+    pending = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files={"file": ("pending.mp4", b"video", "video/mp4")},
+    )
+    pending_id = pending.json()["id"]
+
+    response = client.get("/exports/videos.csv")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/csv")
+    assert response.headers["content-disposition"].endswith('"videos_export.csv"')
+
+    rows = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+    assert rows[0] == [
+        "캠페인아이디",
+        "브랜드명",
+        "영상아이디",
+        "영상파일이름",
+        "점수",
+        "통과여부",
+    ]
+    by_video_id = {row[2]: row for row in rows[1:]}
+
+    analyzed_row = by_video_id[str(analyzed_id)]
+    assert analyzed_row[0] == str(campaign_id)
+    assert analyzed_row[1] == "테스트 브랜드"
+    assert analyzed_row[3] == "analyzed.mp4"
+    assert analyzed_row[4] == "100"
+    assert analyzed_row[5] == "통과"
+
+    pending_row = by_video_id[str(pending_id)]
+    assert pending_row[4] == ""
+    assert pending_row[5] == "평가 전"
 
 
 def test_video_history_includes_saved_evaluation(client):

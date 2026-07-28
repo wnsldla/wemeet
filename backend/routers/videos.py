@@ -1,9 +1,11 @@
+import csv
+import io
 import json
 import shutil
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -17,19 +19,33 @@ from services.video_evaluation_pipeline import VideoEvaluationError
 
 
 router = APIRouter(tags=["videos"])
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads" / "videos"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 MAX_VIDEO_FRAMES = 5
 ALLOWED_FRAME_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
+VERDICT_LABELS = {
+    "pass": "통과",
+    "revision_request": "수정 요청",
+    "fail": "반려",
+    "human_review": "사람 검수 필요",
+}
 
 
 def _stored_file_path(destination: Path) -> str:
-    backend_dir = Path(__file__).resolve().parents[1]
     try:
-        display_path = destination.relative_to(backend_dir)
+        display_path = destination.relative_to(BACKEND_DIR)
     except ValueError:
         display_path = destination
     return str(display_path).replace("\\", "/")
+
+
+def _delete_video_files(stored_path: str) -> None:
+    path = Path(stored_path)
+    candidate = path.resolve() if path.is_absolute() else (BACKEND_DIR / path).resolve()
+    for frame_path in candidate.parent.glob(f"{candidate.stem}_frame_*"):
+        frame_path.unlink(missing_ok=True)
+    candidate.unlink(missing_ok=True)
 
 
 def _save_failed_evaluation(
@@ -207,12 +223,71 @@ def list_video_history(campaign_id: int, db: Session = Depends(get_db)):
     ]
 
 
+@router.get("/exports/videos.csv")
+def export_videos_csv(db: Session = Depends(get_db)):
+    videos = db.scalars(
+        select(models.Video)
+        .options(
+            selectinload(models.Video.campaign),
+            selectinload(models.Video.video_result),
+        )
+        .order_by(models.Video.campaign_id, models.Video.id)
+    ).all()
+
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\r\n")
+    writer.writerow(
+        ["캠페인아이디", "브랜드명", "영상아이디", "영상파일이름", "점수", "통과여부"]
+    )
+    for video in videos:
+        result = video.video_result
+        if result is not None:
+            score = f"{result.score:g}"
+            verdict = VERDICT_LABELS.get(result.final_verdict, result.final_verdict)
+        else:
+            score = ""
+            verdict = "평가 전"
+        writer.writerow(
+            [
+                video.campaign_id,
+                video.campaign.brand_name if video.campaign else "",
+                video.id,
+                video.filename,
+                score,
+                verdict,
+            ]
+        )
+
+    return Response(
+        content=output.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="videos_export.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
 @router.get("/videos/{video_id}", response_model=schemas.VideoRead)
 def get_video(video_id: int, db: Session = Depends(get_db)):
     video = db.get(models.Video, video_id)
     if video is None:
         raise HTTPException(status_code=404, detail="영상을 찾을 수 없습니다.")
     return video
+
+
+@router.delete("/videos/{video_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_video(video_id: int, db: Session = Depends(get_db)):
+    video = db.get(models.Video, video_id)
+    if video is None:
+        raise HTTPException(status_code=404, detail="영상을 찾을 수 없습니다.")
+
+    stored_path = video.file_path
+    db.delete(video)
+    db.commit()
+
+    _delete_video_files(stored_path)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/videos/{video_id}/analyze", response_model=schemas.FullResultRead)

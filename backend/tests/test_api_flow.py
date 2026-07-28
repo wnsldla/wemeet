@@ -1,7 +1,10 @@
 from pathlib import Path
 
 
-def test_complete_demo_flow(client):
+def test_complete_demo_flow(client, monkeypatch):
+    # Pin the deterministic rule-based evaluator so the exact score/verdict
+    # assertions below don't depend on live CLOVA responses.
+    monkeypatch.setenv("VIDEO_EVALUATION_PROVIDER", "rule_based")
     campaign_response = client.post(
         "/campaigns",
         json={
@@ -19,7 +22,7 @@ def test_complete_demo_flow(client):
             "raw_guideline_text": (
                 "제품명을 영상 내에서 1회 이상 언급해야 한다.\n"
                 "영상 초반에 제품 패키지가 노출되어야 한다.\n"
-                "#carrotsbeauty 해시태그를 캡션에 포함해야 한다.\n"
+                "화면 자막에 제품명을 표기해야 한다.\n"
                 "타 브랜드 제품이 노출되면 안 된다.\n"
                 "밝고 자연스러운 분위기로 제작해야 한다."
             )

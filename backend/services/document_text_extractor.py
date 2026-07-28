@@ -1,9 +1,13 @@
 import io
 import re
 from dataclasses import dataclass
+from xml.sax.saxutils import escape
 
 
 MAX_PDF_PAGES = 100
+# Adobe CJK font bundled with reportlab, so no external font file is required.
+DOCX_PDF_FONT = "HYSMyeongJo-Medium"
+_cid_font_registered = False
 
 
 class DocumentExtractionError(Exception):
@@ -86,7 +90,7 @@ def _table_text(table) -> str:
     return "\n".join(rows)
 
 
-def _extract_docx(filename: str, file_bytes: bytes) -> ExtractedDocument:
+def _docx_blocks(file_bytes: bytes) -> list[str]:
     try:
         from docx import Document
         from docx.table import Table
@@ -119,20 +123,76 @@ def _extract_docx(filename: str, file_bytes: bytes) -> ExtractedDocument:
                         header_footer_text.append(text)
         if header_footer_text:
             blocks.append("[HEADER/FOOTER]\n" + "\n".join(header_footer_text))
-        extracted = "\n\n".join(blocks).strip()
     except DocumentExtractionError:
         raise
     except Exception as exc:
         raise DocumentExtractionError("DOCX 파일을 읽지 못했습니다. 손상되었거나 지원되지 않는 파일입니다.") from exc
 
-    if not extracted:
+    return blocks
+
+
+def _render_text_blocks_to_pdf(blocks: list[str]) -> bytes:
+    try:
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.styles import ParagraphStyle
+        from reportlab.lib.units import mm
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+        from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+    except ImportError as exc:
+        raise DocumentExtractionError(
+            "DOCX를 PDF로 변환하는 모듈(reportlab)이 설치되지 않았습니다. "
+            "backend requirements를 다시 설치해 주세요.",
+            status_code=503,
+        ) from exc
+
+    global _cid_font_registered
+    if not _cid_font_registered:
+        pdfmetrics.registerFont(UnicodeCIDFont(DOCX_PDF_FONT))
+        _cid_font_registered = True
+
+    style = ParagraphStyle("guideline", fontName=DOCX_PDF_FONT, fontSize=11, leading=16)
+    flowables = []
+    for block in blocks:
+        for line in block.splitlines():
+            text = line.strip()
+            if text:
+                flowables.append(Paragraph(escape(text), style))
+        flowables.append(Spacer(1, 6))
+    if not flowables:
         raise DocumentExtractionError("DOCX에서 분석할 텍스트를 찾지 못했습니다.")
+
+    buffer = io.BytesIO()
+    SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=20 * mm,
+        rightMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+    ).build(flowables)
+    return buffer.getvalue()
+
+
+def _extract_docx(filename: str, file_bytes: bytes) -> ExtractedDocument:
+    blocks = _docx_blocks(file_bytes)
+    if not blocks:
+        raise DocumentExtractionError("DOCX에서 분석할 텍스트를 찾지 못했습니다.")
+
+    # DOCX has no fixed pagination, so source_page would be empty. Convert to a
+    # paginated PDF and reuse the PDF path so every item gets a real [PAGE n].
+    pdf_bytes = _render_text_blocks_to_pdf(blocks)
+    converted = _extract_pdf(filename, pdf_bytes)
+
+    warning = "DOCX를 PDF로 변환해 페이지(source_page)를 부여했습니다."
+    if converted.warning:
+        warning = f"{warning} {converted.warning}"
     return ExtractedDocument(
-        filename,
-        "docx",
-        extracted,
-        None,
-        "DOCX는 렌더링 페이지를 확정할 수 없어 source_page가 비어 있을 수 있습니다.",
+        filename=filename,
+        document_type=converted.document_type,
+        text=converted.text,
+        page_count=converted.page_count,
+        warning=warning,
     )
 
 

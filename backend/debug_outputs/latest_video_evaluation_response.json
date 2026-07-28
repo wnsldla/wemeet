@@ -2,52 +2,10 @@
   "items": [
     {
       "item_id": "ITEM_001",
-      "status": "HUMAN_REVIEW",
-      "evidence_text": "비디오 증거에서 TikTok 또는 Instagram 태그에 관한 명확한 정보가 없음",
-      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.8
-    },
-    {
-      "item_id": "ITEM_002",
-      "status": "HUMAN_REVIEW",
-      "evidence_text": "비디오 증거에서 요구된 해시태그가 포함되었는지 확인할 수 없음",
-      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.8
-    },
-    {
-      "item_id": "ITEM_003",
       "status": "PASS",
-      "evidence_text": "비디오에서 샤워 후 바디로션을 사용하는 장면이 보이며, 자연스럽고 아늑한 분위기가 연출됨",
+      "evidence_text": "영상 내 트랜스크립트에서 '선크림을 소개합니다.'라는 문구가 확인되어 제품명 언급 요건이 충족되었습니다.",
       "rejection_reason_code": "",
-      "confidence": 0.9
-    },
-    {
-      "item_id": "ITEM_004",
-      "status": "PASS",
-      "evidence_text": "비디오에서 바디로션을 팔에 바르는 장면이 보이며 부드럽게 퍼지고 흡수되는 모습이 표현됨",
-      "rejection_reason_code": "",
-      "confidence": 0.9
-    },
-    {
-      "item_id": "ITEM_005",
-      "status": "HUMAN_REVIEW",
-      "evidence_text": "비디오에서 세 가지 Nearby Scented Balm의 소개나 사용법에 관한 명확한 정보가 없음",
-      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.8
-    },
-    {
-      "item_id": "ITEM_006",
-      "status": "HUMAN_REVIEW",
-      "evidence_text": "비디오에서 Nearby Scented Balm을 Signature Keyring에 부착하여 휴대하는 장면이 확인되지 않음",
-      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.8
-    },
-    {
-      "item_id": "ITEM_007",
-      "status": "HUMAN_REVIEW",
-      "evidence_text": "비디오에서 제공된 예시 문구를 오프닝 훅으로 사용했는지 확인할 수 없음",
-      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.8
+      "confidence": 0.95
     }
   ]
 }

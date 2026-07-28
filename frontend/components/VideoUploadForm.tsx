@@ -2,14 +2,42 @@
 
 import type { FormEvent } from "react";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import { fetchJson } from "@/lib/api";
 import type { FullResult, Video } from "@/lib/types";
 
 
 const FRAME_RATIOS = [0.05, 0.25, 0.5, 0.75, 0.95];
-const MAX_FRAME_WIDTH = 1280;
+// Cap the longer side so portrait videos don't produce over-tall frames that
+// CLOVA rejects with "Invalid image size".
+const MAX_FRAME_DIMENSION = 1280;
+// Space CLOVA requests out between videos so a large batch doesn't burst past
+// the rate limit (HTTP 429). The backend still retries, this just smooths it.
+const BETWEEN_VIDEO_DELAY_MS = 2000;
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const VERDICT_LABEL: Record<string, string> = {
+  pass: "통과",
+  revision_request: "수정 요청",
+  fail: "반려",
+  human_review: "사람 검수 필요",
+};
+
+type ItemStage = "queued" | "uploading" | "analyzing" | "done" | "error";
+
+type UploadItem = {
+  key: string;
+  filename: string;
+  stage: ItemStage;
+  videoId: number | null;
+  verdict: string | null;
+  score: number | null;
+  message: string;
+};
 
 
 function waitForMediaEvent(
@@ -70,7 +98,7 @@ async function extractVideoFrames(file: File): Promise<{
       return { durationSeconds, frames: [] };
     }
 
-    const scale = Math.min(1, MAX_FRAME_WIDTH / video.videoWidth);
+    const scale = Math.min(1, MAX_FRAME_DIMENSION / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
     canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
@@ -105,139 +133,142 @@ async function extractVideoFrames(file: File): Promise<{
 
 
 export default function VideoUploadForm({ campaignId }: { campaignId: number }) {
-  const router = useRouter();
-  const [file, setFile] = useState<File | null>(null);
-  const [fields, setFields] = useState({
-    duration_seconds: "",
-    caption_text: "",
-    transcript_text: "",
-    ocr_text: "",
-    detected_objects_text: "",
-  });
-  const [evaluationPrompt, setEvaluationPrompt] = useState("");
-  const [uploaded, setUploaded] = useState<Video | null>(null);
-  const [autoFrameCount, setAutoFrameCount] = useState(0);
-  const [busy, setBusy] = useState<"upload" | "analyze" | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  function loadSample() {
-    setFields({
-      duration_seconds: "34",
-      caption_text: "오늘 사용한 선크림 후기입니다. #carrotsbeauty",
-      transcript_text: "오늘은 이 선크림을 직접 사용해봤습니다.",
-      ocr_text: "촉촉한 데일리 선크림",
-      detected_objects_text: "선크림, 제품 패키지",
-    });
+  function updateItem(key: string, patch: Partial<UploadItem>) {
+    setItems((current) =>
+      current.map((item) => (item.key === key ? { ...item, ...patch } : item)),
+    );
   }
 
-  async function upload(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!file) return;
-    setBusy("upload");
-    setError("");
+  async function processFile(file: File, key: string) {
+    updateItem(key, { stage: "uploading", message: "MP4와 대표 프레임을 업로드하는 중…" });
     const body = new FormData();
     body.append("file", file);
     try {
       const extracted = await extractVideoFrames(file);
       extracted.frames.forEach((frame) => body.append("frames", frame));
-      setAutoFrameCount(extracted.frames.length);
-      const uploadFields = {
-        ...fields,
-        duration_seconds:
-          fields.duration_seconds
-          || (extracted.durationSeconds ? String(extracted.durationSeconds) : ""),
-      };
-      Object.entries(uploadFields).forEach(([key, value]) => {
-        if (value) body.append(key, value);
-      });
-      const video = await fetchJson<Video>(`/campaigns/${campaignId}/videos`, { method: "POST", body });
-      setUploaded(video);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "영상을 업로드하지 못했습니다.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function analyze() {
-    if (!uploaded) return;
-    setBusy("analyze");
-    setError("");
-    try {
-      await fetchJson<FullResult>(`/videos/${uploaded.id}/analyze`, {
+      if (extracted.durationSeconds) {
+        body.append("duration_seconds", String(extracted.durationSeconds));
+      }
+      const video = await fetchJson<Video>(`/campaigns/${campaignId}/videos`, {
         method: "POST",
-        body: JSON.stringify({ prompt_text: evaluationPrompt.trim() }),
+        body,
       });
-      router.push(`/videos/${uploaded.id}/result`);
+      updateItem(key, {
+        stage: "analyzing",
+        videoId: video.id,
+        message: "MP4 · JSON · 프롬프트로 평가하는 중…",
+      });
+      const result = await fetchJson<FullResult>(`/videos/${video.id}/analyze`, {
+        method: "POST",
+        body: JSON.stringify({ prompt_text: "" }),
+      });
+      updateItem(key, {
+        stage: "done",
+        verdict: result.video_result.final_verdict,
+        score: result.video_result.score,
+        message: result.video_result.summary_text,
+      });
     } catch (caught) {
-      const message =
-        caught instanceof Error ? caught.message : "분석을 실행하지 못했습니다.";
-      window.sessionStorage.setItem(
-        `video-evaluation-error:${uploaded.id}`,
-        message,
-      );
-      router.push(`/videos/${uploaded.id}/result`);
+      updateItem(key, {
+        stage: "error",
+        message: caught instanceof Error ? caught.message : "영상을 처리하지 못했습니다.",
+      });
     }
   }
 
-  if (uploaded) {
-    return (
-      <div className="form-card upload-complete">
-        <div className="success-icon">✓</div>
-        <span className="eyebrow">업로드 완료</span>
-        <h2>{uploaded.filename}</h2>
-        <p>
-          MP4와 대표 프레임 {autoFrameCount}장을 저장했습니다. 정규화 JSON,
-          아래 평가 프롬프트, 자동 추출 영상 증거를 결합해 항목별 결과를 만듭니다.
-        </p>
-        <label className="field field-wide">
-          <span>캠페인 평가 프롬프트</span>
-          <textarea
-            rows={8}
-            placeholder="이 캠페인에서 영상과 JSON 가이드라인을 어떻게 판정할지 작성하세요. 비워두면 기본 평가 프롬프트를 사용합니다."
-            value={evaluationPrompt}
-            onChange={(event) => setEvaluationPrompt(event.target.value)}
-          />
-        </label>
-        {error && <p className="alert alert-error" role="alert">{error}</p>}
-        <button className="button button-primary" disabled={busy === "analyze"} onClick={analyze} type="button">
-          {busy === "analyze" ? "MP4 · JSON · 프롬프트 평가 중…" : "MP4 + JSON + 프롬프트로 평가"}
-        </button>
-      </div>
-    );
+  async function upload(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (files.length === 0) return;
+    setBusy(true);
+    setError("");
+
+    const newItems: UploadItem[] = files.map((file, index) => ({
+      key: `${Date.now()}-${index}-${file.name}`,
+      filename: file.name,
+      stage: "queued",
+      videoId: null,
+      verdict: null,
+      score: null,
+      message: "대기 중…",
+    }));
+    setItems((current) => [...newItems, ...current]);
+    setFiles([]);
+
+    for (let index = 0; index < files.length; index += 1) {
+      await processFile(files[index], newItems[index].key);
+      if (index < files.length - 1) {
+        await delay(BETWEEN_VIDEO_DELAY_MS);
+      }
+    }
+
+    setBusy(false);
   }
 
   return (
-    <form className="form-card" onSubmit={upload}>
-      <div className="section-heading inline-heading">
-        <div>
-          <h2>MP4와 보조 증거</h2>
-          <p>MP4에서 영상 길이와 대표 프레임 5장을 자동 추출하고 정규화 JSON에 맞춰 평가합니다.</p>
+    <div className="video-upload-wrap">
+      <form className="form-card" onSubmit={upload}>
+        <div className="section-heading">
+          <h2>MP4 업로드 · 평가</h2>
         </div>
-        <button className="text-button" type="button" onClick={loadSample}>샘플 값 채우기</button>
-      </div>
-      <label className="file-drop">
-        <input required type="file" accept="video/*" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-        <span className="file-icon">↑</span>
-        <strong>{file ? file.name : "영상 파일을 선택하세요"}</strong>
-        <small>영상과 자동 추출 대표 프레임은 서버에 함께 저장됩니다.</small>
-      </label>
-      <div className="form-grid">
-        <label className="field">
-          <span>영상 길이 (초)</span>
-          <input type="number" min="0" step="0.1" placeholder="34" value={fields.duration_seconds} onChange={(event) => setFields({ ...fields, duration_seconds: event.target.value })} />
+        <label className="file-drop">
+          <input
+            required={files.length === 0}
+            type="file"
+            accept="video/*"
+            multiple
+            onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
+          />
+          <span className="file-icon">↑</span>
+          <strong>{files.length > 0 ? `${files.length}개 영상 선택됨` : "영상 파일을 선택하세요"}</strong>
+          <small>{files.length > 0 ? files.map((file) => file.name).join(", ") : "영상과 자동 추출 대표 프레임은 서버에 함께 저장됩니다."}</small>
         </label>
-        <div className="field field-note">
-          <span>자동 분석</span>
-          <p>대표 프레임은 HCX-005가 화면 글자·객체·장면·행동으로 변환합니다. CLOVA Speech 설정 시 MP4 음성도 자동 전사합니다.</p>
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
+        <div className="form-actions">
+          <button className="button button-primary" disabled={files.length === 0 || busy} type="submit">
+            {busy ? "업로드 · 평가 중…" : "영상 업로드 · 평가"}
+          </button>
         </div>
-        <label className="field field-wide"><span>캡션 / 해시태그</span><textarea rows={3} placeholder="게시글 캡션과 해시태그" value={fields.caption_text} onChange={(event) => setFields({ ...fields, caption_text: event.target.value })} /></label>
-        <label className="field field-wide"><span>음성 인식 텍스트 (선택)</span><textarea rows={3} placeholder="자동 음성 인식을 사용하지 않을 때만 입력하세요." value={fields.transcript_text} onChange={(event) => setFields({ ...fields, transcript_text: event.target.value })} /></label>
-        <label className="field"><span>화면 자막 보충 (선택)</span><textarea rows={4} placeholder="자동 프레임 분석에 추가할 화면 문구" value={fields.ocr_text} onChange={(event) => setFields({ ...fields, ocr_text: event.target.value })} /></label>
-        <label className="field"><span>객체 / 로고 보충 (선택)</span><textarea rows={4} placeholder="자동 프레임 분석에 추가할 객체 정보" value={fields.detected_objects_text} onChange={(event) => setFields({ ...fields, detected_objects_text: event.target.value })} /></label>
-      </div>
-      {error && <p className="alert alert-error" role="alert">{error}</p>}
-      <div className="form-actions"><button className="button button-primary" disabled={!file || busy === "upload"} type="submit">{busy === "upload" ? "업로드 중…" : "영상 업로드"}</button></div>
-    </form>
+      </form>
+
+      {items.length > 0 && (
+        <div className="upload-progress-list">
+          {items.map((item) => (
+            <div className={`upload-progress-item stage-${item.stage}`} key={item.key}>
+              <div className="upload-progress-file">
+                <strong>{item.filename}</strong>
+                <small>{item.message}</small>
+              </div>
+              <div className="upload-progress-status">
+                {item.stage === "done" && item.verdict ? (
+                  <>
+                    <span className={`history-verdict verdict-${item.verdict}`}>{VERDICT_LABEL[item.verdict] ?? item.verdict}</span>
+                    <strong>{Math.round(item.score ?? 0)}점</strong>
+                    {item.videoId !== null && (
+                      <Link className="button button-ghost button-small" href={`/videos/${item.videoId}/result`}>결과 보기</Link>
+                    )}
+                  </>
+                ) : item.stage === "error" ? (
+                  <>
+                    <span className="history-verdict verdict-fail">실패</span>
+                    {item.videoId !== null && (
+                      <Link className="button button-ghost button-small" href={`/videos/${item.videoId}/result`}>결과 보기</Link>
+                    )}
+                  </>
+                ) : (
+                  <span className="history-verdict verdict-pending">
+                    {item.stage === "uploading" ? "업로드 중" : item.stage === "analyzing" ? "평가 중" : "대기 중"}
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

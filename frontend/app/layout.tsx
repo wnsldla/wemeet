@@ -21,13 +21,12 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
               <span aria-hidden="true">⌂</span>
             </Link>
             <nav aria-label="주요 메뉴">
-              <Link href="/">캠페인</Link>
               <Link href="/campaigns/new" className="nav-cta">새 캠페인</Link>
             </nav>
           </div>
         </header>
         <main className="page-shell">{children}</main>
-        <footer className="site-footer">외부 AI 없이 로컬에서 실행되는 UGC 가이드 검수 도구</footer>
+        <footer className="site-footer">UGC 영상 콘텐츠의 브랜드 가이드라인 적합도 평가</footer>
       </body>
     </html>
   );

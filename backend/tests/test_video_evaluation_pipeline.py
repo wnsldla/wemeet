@@ -397,6 +397,112 @@ def test_clova_request_retries_without_unsupported_structured_output(monkeypatch
     assert request_body["responseFormat"]["type"] == "json"
 
 
+def test_clova_request_retries_on_rate_limit(monkeypatch):
+    request = httpx.Request(
+        "POST",
+        "https://clovastudio.stream.ntruss.com/v3/chat-completions/HCX-007",
+    )
+    responses = [
+        httpx.Response(
+            429,
+            request=request,
+            headers={"Retry-After": "0"},
+            json={
+                "status": {
+                    "code": "42901",
+                    "message": "Too many requests: rate exceeded.",
+                }
+            },
+        ),
+        httpx.Response(
+            429,
+            request=request,
+            json={"status": {"code": "42901", "message": "Too many requests."}},
+        ),
+        httpx.Response(
+            200,
+            request=request,
+            json={
+                "status": {"code": "20000"},
+                "result": {
+                    "finishReason": "stop",
+                    "message": {"content": '{"items": []}'},
+                },
+            },
+        ),
+    ]
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, _exc_type, _exc, _traceback):
+            return False
+
+        def post(self, _url, headers, json):
+            return responses.pop(0)
+
+    sleeps: list[float] = []
+    monkeypatch.setattr(video_evaluation_pipeline.time, "sleep", sleeps.append)
+    monkeypatch.setattr(
+        video_evaluation_pipeline.httpx,
+        "Client",
+        lambda timeout: FakeClient(),
+    )
+    monkeypatch.setenv("CLOVA_RATE_LIMIT_BASE_DELAY", "1")
+
+    content = video_evaluation_pipeline._request_clova_content(
+        "https://clovastudio.stream.ntruss.com",
+        "HCX-007",
+        "nv-test-key",
+        {"messages": []},
+    )
+
+    assert content == '{"items": []}'
+    assert len(sleeps) == 2
+    # First retry honors the Retry-After: 0 header.
+    assert sleeps[0] == 0.0
+
+
+def test_clova_request_raises_after_exhausting_rate_limit_retries(monkeypatch):
+    request = httpx.Request(
+        "POST",
+        "https://clovastudio.stream.ntruss.com/v3/chat-completions/HCX-007",
+    )
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, _exc_type, _exc, _traceback):
+            return False
+
+        def post(self, _url, headers, json):
+            return httpx.Response(
+                429,
+                request=request,
+                headers={"Retry-After": "0"},
+                json={"status": {"code": "42901", "message": "rate exceeded"}},
+            )
+
+    monkeypatch.setattr(video_evaluation_pipeline.time, "sleep", lambda _seconds: None)
+    monkeypatch.setattr(
+        video_evaluation_pipeline.httpx,
+        "Client",
+        lambda timeout: FakeClient(),
+    )
+    monkeypatch.setenv("CLOVA_RATE_LIMIT_MAX_RETRIES", "3")
+
+    with pytest.raises(VideoEvaluationError) as exc_info:
+        video_evaluation_pipeline._request_clova_content(
+            "https://clovastudio.stream.ntruss.com",
+            "HCX-007",
+            "nv-test-key",
+            {"messages": []},
+        )
+    assert "429" in exc_info.value.detail
+
+
 def test_video_evaluation_prompt_requests_json_only():
     prompt = video_evaluation_pipeline.PROMPT_PATH.read_text(encoding="utf-8")
 

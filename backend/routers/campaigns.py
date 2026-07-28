@@ -35,6 +35,22 @@ def get_campaign(campaign_id: int, db: Session = Depends(get_db)):
     return campaign
 
 
+@router.put("/{campaign_id}", response_model=schemas.CampaignRead)
+def update_campaign(
+    campaign_id: int,
+    payload: schemas.CampaignCreate,
+    db: Session = Depends(get_db),
+):
+    campaign = db.get(models.Campaign, campaign_id)
+    if campaign is None:
+        raise HTTPException(status_code=404, detail="캠페인을 찾을 수 없습니다.")
+    for key, value in payload.model_dump().items():
+        setattr(campaign, key, value)
+    db.commit()
+    db.refresh(campaign)
+    return campaign
+
+
 @router.delete("/{campaign_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_campaign(campaign_id: int, db: Session = Depends(get_db)):
     campaign = db.scalar(

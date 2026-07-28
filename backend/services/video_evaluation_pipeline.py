@@ -2,6 +2,8 @@ import csv
 import io
 import json
 import os
+import random
+import time
 from pathlib import Path
 from urllib.parse import quote
 from uuid import uuid4
@@ -342,11 +344,41 @@ def _build_evaluation_request_body(
     return request_body
 
 
+def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
+    """Delay before retrying a rate-limited (429) CLOVA request.
+
+    Honors the ``Retry-After`` header when CLOVA provides it, otherwise falls
+    back to capped exponential backoff with jitter.
+    """
+    max_delay = float(os.getenv("CLOVA_RATE_LIMIT_MAX_DELAY", "30"))
+    header = response.headers.get("Retry-After", "").strip()
+    if header:
+        try:
+            return max(0.0, min(float(header), max_delay))
+        except ValueError:
+            from datetime import datetime, timezone
+            from email.utils import parsedate_to_datetime
+
+            try:
+                retry_at = parsedate_to_datetime(header)
+            except (TypeError, ValueError):
+                retry_at = None
+            if retry_at is not None:
+                if retry_at.tzinfo is None:
+                    retry_at = retry_at.replace(tzinfo=timezone.utc)
+                delta = (retry_at - datetime.now(timezone.utc)).total_seconds()
+                return max(0.0, min(delta, max_delay))
+
+    base_delay = float(os.getenv("CLOVA_RATE_LIMIT_BASE_DELAY", "2"))
+    return min(base_delay * (2 ** attempt), max_delay) + random.uniform(0, 0.5)
+
+
 def _request_clova_content(
     base_url: str,
     model: str,
     api_key: str,
     request_body: dict,
+    _rate_limit_attempt: int = 0,
 ) -> str:
     try:
         with httpx.Client(timeout=180.0) as client:
@@ -362,6 +394,16 @@ def _request_clova_content(
         response.raise_for_status()
         payload = response.json()
     except httpx.HTTPStatusError as exc:
+        max_retries = int(os.getenv("CLOVA_RATE_LIMIT_MAX_RETRIES", "5"))
+        if exc.response.status_code == 429 and _rate_limit_attempt < max_retries:
+            time.sleep(_retry_after_seconds(exc.response, _rate_limit_attempt))
+            return _request_clova_content(
+                base_url,
+                model,
+                api_key,
+                request_body,
+                _rate_limit_attempt=_rate_limit_attempt + 1,
+            )
         response_detail = ""
         error_code = ""
         error_message = ""
@@ -400,6 +442,7 @@ def _request_clova_content(
                 model,
                 api_key,
                 fallback_body,
+                _rate_limit_attempt=_rate_limit_attempt,
             )
 
         detail_suffix = f", {response_detail}" if response_detail else ""
