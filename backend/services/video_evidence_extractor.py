@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 from pathlib import Path
 
 import httpx
@@ -17,9 +18,76 @@ FRAME_PROMPT_PATH = BACKEND_DIR / "prompts" / "video_frame_analysis_prompt.txt"
 RAW_FRAME_RESPONSE_PATH = (
     BACKEND_DIR / "debug_outputs" / "latest_video_frame_analysis_response.json"
 )
+REPAIRED_FRAME_RESPONSE_PATH = (
+    BACKEND_DIR
+    / "debug_outputs"
+    / "latest_video_frame_analysis_repair_response.json"
+)
 MAX_FRAME_COUNT = 5
 AUTO_FRAME_OCR_MARKER = "[AUTO_FRAME_OCR]"
 AUTO_FRAME_ANALYSIS_MARKER = "[AUTO_FRAME_ANALYSIS]"
+FRAME_ARRAY_FIELDS = (
+    "visible_text",
+    "objects",
+    "brands_logos",
+    "actions",
+    "uncertainties",
+)
+FRAME_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "frames": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": MAX_FRAME_COUNT,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "frame_index": {"type": "integer"},
+                    "timestamp_label": {"type": "string"},
+                    "visible_text": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
+                    "objects": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
+                    "brands_logos": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
+                    "scene": {"type": "string"},
+                    "actions": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
+                    "visual_style": {"type": "string"},
+                },
+                "required": [
+                    "frame_index",
+                    "timestamp_label",
+                    "visible_text",
+                    "objects",
+                    "brands_logos",
+                    "scene",
+                    "actions",
+                    "visual_style",
+                ],
+            },
+        },
+        "video_visual_summary": {"type": "string"},
+        "uncertainties": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+    "required": [
+        "frames",
+        "video_visual_summary",
+        "uncertainties",
+    ],
+}
 
 
 def _frame_mime_type(frame_path: Path) -> str:
@@ -107,16 +175,92 @@ def _strip_code_fence(content: str) -> str:
     return stripped
 
 
-def parse_frame_analysis_response(content: str) -> tuple[str, str]:
-    cleaned = _strip_code_fence(content)
-    try:
-        payload = json.loads(cleaned)
-    except json.JSONDecodeError as exc:
-        raise VideoEvaluationError(
-            "대표 프레임 분석 결과가 올바른 JSON 형식이 아닙니다."
-        ) from exc
+def _split_relaxed_array_items(content: str) -> list[str]:
+    items: list[str] = []
+    current: list[str] = []
+    in_string = False
+    escaped = False
+    for character in content:
+        if escaped:
+            current.append(character)
+            escaped = False
+            continue
+        if character == "\\" and in_string:
+            current.append(character)
+            escaped = True
+            continue
+        if character == '"':
+            in_string = not in_string
+            current.append(character)
+            continue
+        if character == "," and not in_string:
+            items.append("".join(current).strip())
+            current = []
+            continue
+        current.append(character)
+    if current or content.strip():
+        items.append("".join(current).strip())
+    return items
 
-    frames = payload.get("frames") if isinstance(payload, dict) else None
+
+def _repair_relaxed_array(match: re.Match[str]) -> str:
+    prefix, raw_items = match.group(1), match.group(2)
+    try:
+        json.loads(f"[{raw_items}]")
+        return match.group(0)
+    except json.JSONDecodeError:
+        pass
+
+    repaired_items: list[str] = []
+    for raw_item in _split_relaxed_array_items(raw_items):
+        if not raw_item:
+            continue
+        try:
+            parsed_item = json.loads(raw_item)
+        except json.JSONDecodeError:
+            parsed_item = raw_item.replace('\\"', '"').replace('"', "").strip()
+        if parsed_item is None:
+            continue
+        text = str(parsed_item).strip()
+        if text:
+            repaired_items.append(text)
+    return f"{prefix}{json.dumps(repaired_items, ensure_ascii=False)}"
+
+
+def _decode_relaxed_json_object(content: str) -> tuple[dict, bool]:
+    cleaned = _strip_code_fence(content)
+    candidates = [cleaned]
+    first_brace = cleaned.find("{")
+    last_brace = cleaned.rfind("}")
+    if first_brace >= 0 and last_brace > first_brace:
+        candidates.append(cleaned[first_brace : last_brace + 1])
+
+    array_pattern = re.compile(
+        rf'("(?:{"|".join(FRAME_ARRAY_FIELDS)})"\s*:\s*)\[(.*?)\]',
+        re.DOTALL,
+    )
+    for candidate in dict.fromkeys(candidates):
+        try:
+            payload = json.loads(candidate)
+        except json.JSONDecodeError:
+            repaired = array_pattern.sub(_repair_relaxed_array, candidate)
+            repaired = re.sub(r",\s*([}\]])", r"\1", repaired)
+            try:
+                payload = json.loads(repaired)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(payload, dict):
+                return payload, True
+        else:
+            if isinstance(payload, dict):
+                return payload, False
+    raise VideoEvaluationError(
+        "대표 프레임 분석 결과가 올바른 JSON 형식이 아닙니다."
+    )
+
+
+def _frame_payload_to_evidence(payload: dict) -> tuple[str, str]:
+    frames = payload.get("frames")
     if not isinstance(frames, list):
         raise VideoEvaluationError("대표 프레임 분석 JSON에 frames 배열이 없습니다.")
 
@@ -137,6 +281,100 @@ def parse_frame_analysis_response(content: str) -> tuple[str, str]:
     ocr_text = "\n".join(dict.fromkeys(visible_texts))
     visual_evidence = json.dumps(payload, ensure_ascii=False, indent=2)
     return ocr_text, visual_evidence
+
+
+def parse_frame_analysis_response(content: str) -> tuple[str, str]:
+    try:
+        payload, locally_repaired = _decode_relaxed_json_object(content)
+    except VideoEvaluationError:
+        raise
+    if locally_repaired:
+        uncertainties = payload.get("uncertainties")
+        if not isinstance(uncertainties, list):
+            uncertainties = []
+            payload["uncertainties"] = uncertainties
+        uncertainties.append(
+            "FRAME_JSON_LOCALLY_REPAIRED: 모델의 배열 따옴표 오류를 복구함"
+        )
+    return _frame_payload_to_evidence(payload)
+
+
+def _salvage_frame_analysis_response(content: str) -> tuple[str, str] | None:
+    cleaned = _strip_code_fence(content)
+    frame_blocks = re.findall(
+        r'\{\s*"frame_index"\s*:\s*.*?\n\s*\}',
+        cleaned,
+        flags=re.DOTALL,
+    )
+    frames: list[dict] = []
+    for block in frame_blocks:
+        try:
+            frame, _ = _decode_relaxed_json_object(block)
+        except VideoEvaluationError:
+            continue
+        if "frame_index" in frame:
+            frames.append(frame)
+    if not frames:
+        return None
+
+    summary = ""
+    summary_match = re.search(
+        r'"video_visual_summary"\s*:\s*("(?:\\.|[^"\\])*")',
+        cleaned,
+    )
+    if summary_match:
+        try:
+            summary = str(json.loads(summary_match.group(1)))
+        except json.JSONDecodeError:
+            summary = ""
+    payload = {
+        "frames": frames,
+        "video_visual_summary": summary,
+        "uncertainties": [
+            (
+                "FRAME_JSON_PARTIALLY_SALVAGED: 전체 JSON 복구에 실패해 "
+                f"해석 가능한 프레임 {len(frames)}개만 보존함"
+            )
+        ],
+    }
+    return _frame_payload_to_evidence(payload)
+
+
+def _build_frame_repair_request_body(
+    content: str,
+    validation_error: str,
+    max_tokens: int,
+) -> dict:
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You repair malformed frame-analysis JSON without adding or "
+                "re-evaluating visual facts. Return JSON only."
+            ),
+        },
+        {
+            "role": "user",
+            "content": (
+                "아래 응답의 JSON 문법과 필드 형식만 고치세요. 관찰 내용을 추가하거나 "
+                "삭제하거나 다시 평가하지 마세요.\n"
+                f"검증 오류: {validation_error}\n\n"
+                "[MALFORMED_FRAME_ANALYSIS]\n"
+                f"{_strip_code_fence(content)}"
+            ),
+        },
+    ]
+    body = _build_chat_request_body(
+        messages,
+        "HCX-007",
+        min(max_tokens, 4096),
+    )
+    body.pop("thinking", None)
+    body["responseFormat"] = {
+        "type": "json",
+        "schema": FRAME_RESPONSE_SCHEMA,
+    }
+    return body
 
 
 def _merge_automatic_evidence(existing: str, marker: str, automatic: str) -> str:
@@ -190,7 +428,42 @@ def _analyze_frames(video, frame_paths: list[Path]) -> tuple[str, str]:
         _strip_code_fence(content),
         encoding="utf-8",
     )
-    return parse_frame_analysis_response(content)
+    try:
+        return parse_frame_analysis_response(content)
+    except VideoEvaluationError as first_error:
+        repair_model = (
+            os.getenv("VIDEO_FRAME_REPAIR_MODEL", "").strip()
+            or os.getenv("VIDEO_EVALUATION_MODEL", "").strip()
+            or os.getenv("CLOVA_STUDIO_MODEL", "HCX-007").strip()
+            or "HCX-007"
+        )
+        if not repair_model.upper().startswith("HCX-007"):
+            repair_model = "HCX-007"
+        try:
+            repaired_content = _request_clova_content(
+                base_url,
+                repair_model,
+                api_key,
+                _build_frame_repair_request_body(
+                    content,
+                    first_error.detail,
+                    max_tokens,
+                ),
+            )
+            REPAIRED_FRAME_RESPONSE_PATH.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
+            REPAIRED_FRAME_RESPONSE_PATH.write_text(
+                _strip_code_fence(repaired_content),
+                encoding="utf-8",
+            )
+            return parse_frame_analysis_response(repaired_content)
+        except VideoEvaluationError:
+            salvaged = _salvage_frame_analysis_response(content)
+            if salvaged is not None:
+                return salvaged
+            raise first_error
 
 
 def _speech_upload_url(invoke_url: str) -> str:

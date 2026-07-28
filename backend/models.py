@@ -128,5 +128,7 @@ class VideoResult(Base):
     final_verdict: Mapped[str] = mapped_column(String(30))
     main_rejection_reason_codes: Mapped[str] = mapped_column(Text, default="[]")
     summary_text: Mapped[str] = mapped_column(Text)
+    evaluation_status: Mapped[str] = mapped_column(String(20), default="success")
+    evaluation_error: Mapped[str] = mapped_column(Text, default="")
 
     video: Mapped[Video] = relationship(back_populates="video_result")

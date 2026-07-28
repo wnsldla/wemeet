@@ -2,55 +2,55 @@
   "frames": [
     {
       "frame_index": 1,
-      "timestamp_label": "3.108초 부근",
-      "visible_text": ["3 K-drama shorts you can watch anytime, anywhere."],
-      "objects": [],
-      "brands_logos": [],
-      "scene": "책장이 배경으로 있는 실내 환경.",
-      "actions": ["손가락으로 가리키는 제스처"],
-      "visual_style": "밝은 조명, 자연스러운 색감."
+      "timestamp_label": "2.985초 부근",
+      "visible_text": ["hersteller", "washing away the day's fatigue is my favorite ritual"],
+      "objects": ["투명한 유리병", "금색 용기", "손"],
+      "brands_logos": ["hersteller"],
+      "scene": "어둡고 따뜻한 분위기의 욕실 내부.",
+      "actions": ["손으로 샤워기를 조절하며 물을 틀고 있음"],
+      "visual_style": "따뜻한 색조와 부드러운 조명"
     },
     {
       "frame_index": 2,
-      "timestamp_label": "15.542초 부근",
-      "visible_text": [],
-      "objects": ["휴대전화 화면"],
-      "brands_logos": ["SoundBOMB360°"],
-      "scene": "책장이 배경으로 있는 실내 환경.",
-      "actions": ["휴대전화 화면을 보여주는 행동"],
-      "visual_style": "밝은 조명, 자연스러운 색감."
+      "timestamp_label": "14.925초 부근",
+      "visible_text": ["Next I lock it", "delivers instant", "Attach it"],
+      "objects": ["투명한 포장지에 담긴 화장품 샘플들", "목걸이", "팔찌"],
+      "brands_logos": [],
+      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
+      "actions": ["손으로 화장품 샘플들을 보여주고 있음"],
+      "visual_style": "부드러운 조명과 따뜻한 색조"
     },
     {
       "frame_index": 3,
-      "timestamp_label": "31.083초 부근",
-      "visible_text": ["soonshot", "The Matchmaker's Secret Romance", "SECRET CONTRAT", "Must You Go?", "The Single Ex-Change", "The Villain Next Door"],
-      "objects": ["휴대전화 화면"],
-      "brands_logos": ["soonshot"],
-      "scene": "책장이 배경으로 있는 실내 환경.",
-      "actions": ["휴대전화 화면을 보여주는 행동"],
-      "visual_style": "밝은 조명, 자연스러운 색감."
+      "timestamp_label": "29.85초 부근",
+      "visible_text": ["Attach it"],
+      "objects": ["하얀색 상의", "목걸이", "팔찌"],
+      "brands_logos": [],
+      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
+      "actions": ["손으로 목과 어깨를 만지고 있음"],
+      "visual_style": "부드러운 조명과 따뜻한 색조"
     },
     {
       "frame_index": 4,
-      "timestamp_label": "46.625초 부근",
-      "visible_text": ["급식 로맨스 😅 학교에서 쓰는 연애 편지", "오늘 밤 잠은 다 잤다! 🔥 격정 로맨스"],
-      "objects": ["휴대전화 화면"],
-      "brands_logos": ["soonshot"],
-      "scene": "책장이 배경으로 있는 실내 환경.",
-      "actions": ["휴대전화 화면을 보여주는 행동"],
-      "visual_style": "밝은 조명, 자연스러운 색감."
+      "timestamp_label": "44.775초 부근",
+      "visible_text": ["Search H"],
+      "objects": ["손에 든 투명한 화장품 용기", "검은색 뚜껑이 달린 갈색 병"],
+      "brands_logos": [],
+      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
+      "actions": ["손으로 화장품 용기를 보여주고 있음"],
+      "visual_style": "부드러운 조명과 따뜻한 색조"
     },
     {
       "frame_index": 5,
-      "timestamp_label": "59.058초 부근",
-      "visible_text": ["The Matchmaker's Secret Romance", "My First Love", "Missing Love Confession"],
-      "objects": ["휴대전화 화면"],
-      "brands_logos": ["soonshot"],
-      "scene": "책장이 배경으로 있는 실내 환경.",
-      "actions": ["휴대전화 화면을 보여주는 행동"],
-      "visual_style": "밝은 조명, 자연스러운 색감."
+      "timestamp_label": "56.715초 부근",
+      "visible_text": ["Search H"],
+      "objects": ["손에 든 투명한 화장품 용기", "검은색 뚜껑이 달린 갈색 병"],
+      "brands_logos": [],
+      "scene": "어둡고 따뜻한 분위기의 실내 공간.",
+      "actions": ["손으로 화장품 용기를 보여주고 있음"],
+      "visual_style": "부드러운 조명과 따뜻한 색조"
     }
   ],
-  "video_visual_summary": "이 영상은 책장이 배경으로 있는 실내 환경에서 촬영되었으며, 회색 재킷을 입은 사람이 다양한 K-drama 쇼츠를 소개하고 있습니다. 화면에는 'soonshot'이라는 플랫폼의 이름이 보이며, 여러 드라마 제목들이 표시됩니다. 밝은 조명과 자연스러운 색감이 특징입니다.",
+  "video_visual_summary": "이 영상은 일상적인 루틴의 일환으로 샤워를 하며 피로를 씻어내는 모습을 보여줍니다. 이후에는 화장품 제품을 소개하며, 부드럽고 따뜻한 조명 아래에서 제품을 자세히 보여주는 장면들이 이어집니다.",
   "uncertainties": []
 }

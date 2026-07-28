@@ -170,8 +170,13 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
       });
       router.push(`/videos/${uploaded.id}/result`);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "분석을 실행하지 못했습니다.");
-      setBusy(null);
+      const message =
+        caught instanceof Error ? caught.message : "분석을 실행하지 못했습니다.";
+      window.sessionStorage.setItem(
+        `video-evaluation-error:${uploaded.id}`,
+        message,
+      );
+      router.push(`/videos/${uploaded.id}/result`);
     }
   }
 

@@ -29,4 +29,13 @@
   "uncertainties": []
 }
 
+JSON 문법 규칙:
+- visible_text, objects, brands_logos, actions, uncertainties의 모든 원소는 반드시 큰따옴표로 감싼 JSON 문자열이어야 합니다.
+- 문자열의 닫는 큰따옴표 뒤에 따옴표 없는 단어를 이어 쓰지 마세요.
+- 문자열 내부의 큰따옴표는 반드시 \"로 이스케이프하세요.
+- 배열 값을 확신할 수 없으면 설명문 대신 빈 배열 []을 사용하세요.
+- trailing comma, 주석, Markdown 코드 펜스를 사용하지 마세요.
+- 올바른 예: "objects": ["hersteller 병", "꽃병", "팔찌"]
+- 잘못된 예: "objects": ["hersteller" 병, 꽃병, 팔찌]
+
 입력된 모든 프레임을 시간 순서대로 정확히 한 번씩 포함하세요.

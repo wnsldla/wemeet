@@ -54,6 +54,17 @@ def test_complete_demo_flow(client):
     assert get_result_response.status_code == 200
     assert get_result_response.json() == result
 
+    download_response = client.get(f"/videos/{video_id}/evaluation.json")
+    assert download_response.status_code == 200
+    assert download_response.headers["content-type"].startswith("application/json")
+    assert download_response.headers["content-disposition"].endswith(
+        f'"video_{video_id}_evaluation_result.json"'
+    )
+    downloaded = download_response.json()
+    assert downloaded["evaluation_status"] == "success"
+    assert downloaded["evaluation_error"] is None
+    assert len(downloaded["items"]) == 5
+
 
 def test_video_upload_saves_browser_extracted_frames(client):
     campaign_response = client.post(
@@ -82,3 +93,57 @@ def test_video_upload_saves_browser_extracted_frames(client):
     frame_paths = sorted(video_path.parent.glob(f"{video_path.stem}_frame_*"))
     assert len(frame_paths) == 2
     assert frame_paths[0].read_bytes() == b"jpeg-one"
+
+
+def test_video_evaluation_failure_is_saved_and_downloadable(
+    client,
+    monkeypatch,
+):
+    from routers import videos
+    from services.video_evaluation_pipeline import VideoEvaluationError
+
+    campaign_response = client.post(
+        "/campaigns",
+        json={
+            "name": "실패 보존 테스트",
+            "brand_name": "SOONSHOT",
+            "product_name": "앱",
+        },
+    )
+    campaign_id = campaign_response.json()["id"]
+    guidelines_response = client.post(
+        f"/campaigns/{campaign_id}/guidelines/normalize",
+        json={"raw_guideline_text": "영상에서 제품명을 언급해야 한다."},
+    )
+    assert guidelines_response.status_code == 201
+    upload_response = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files={"file": ("failed.mp4", b"fake-video-data", "video/mp4")},
+        data={"transcript_text": "테스트 음성"},
+    )
+    video_id = upload_response.json()["id"]
+
+    def fail_analysis(*_args, **_kwargs):
+        raise VideoEvaluationError("CLOVA 응답 JSON 형식 오류")
+
+    monkeypatch.setattr(videos, "analyze_video", fail_analysis)
+
+    analyze_response = client.post(f"/videos/{video_id}/analyze")
+
+    assert analyze_response.status_code == 200
+    result = analyze_response.json()
+    assert result["video_result"]["evaluation_status"] == "failed"
+    assert result["video_result"]["evaluation_error"] == "CLOVA 응답 JSON 형식 오류"
+    assert result["video_result"]["final_verdict"] == "human_review"
+    assert result["item_results"][0]["status"] == "HUMAN_REVIEW"
+    assert (
+        result["item_results"][0]["rejection_reason_code"]
+        == "VIDEO_EVALUATION_FAILED"
+    )
+
+    download_response = client.get(f"/videos/{video_id}/evaluation.json")
+    assert download_response.status_code == 200
+    downloaded = download_response.json()
+    assert downloaded["evaluation_status"] == "failed"
+    assert downloaded["evaluation_error"] == "CLOVA 응답 JSON 형식 오류"
+    assert downloaded["items"][0]["status"] == "HUMAN_REVIEW"

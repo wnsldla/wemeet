@@ -139,6 +139,8 @@ class VideoResultRead(BaseModel):
     final_verdict: str
     main_rejection_reason_codes: list[str]
     summary_text: str
+    evaluation_status: Literal["success", "failed"]
+    evaluation_error: str | None = None
 
 
 class FullResultRead(BaseModel):

@@ -1,3 +1,4 @@
+import json
 import shutil
 from pathlib import Path
 from uuid import uuid4
@@ -29,6 +30,65 @@ def _stored_file_path(destination: Path) -> str:
     except ValueError:
         display_path = destination
     return str(display_path).replace("\\", "/")
+
+
+def _save_failed_evaluation(
+    db: Session,
+    video_id: int,
+    items: list[models.GuidelineItem],
+    error_detail: str,
+) -> dict:
+    db.execute(delete(models.ItemResult).where(models.ItemResult.video_id == video_id))
+    db.execute(delete(models.VideoResult).where(models.VideoResult.video_id == video_id))
+    db.flush()
+
+    for item in items:
+        db.add(
+            models.ItemResult(
+                video_id=video_id,
+                guideline_item_id=item.id,
+                status="HUMAN_REVIEW",
+                is_approved=False,
+                score_awarded=0.0,
+                evidence_text=(
+                    "영상 자동 평가가 완료되지 않아 이 항목을 사람 검수로 전환했습니다. "
+                    f"실패 사유: {error_detail}"
+                ),
+                rejection_reason_code="VIDEO_EVALUATION_FAILED",
+                needs_human_review=True,
+                confidence=0.0,
+            )
+        )
+
+    required_max = sum(
+        float(item.score_weight)
+        for item in items
+        if item.guideline_type in {"do", "dont"}
+    )
+    db.add(
+        models.VideoResult(
+            video_id=video_id,
+            required_max=required_max,
+            required_completion_rate=0.0,
+            score=0.0,
+            final_verdict="human_review",
+            main_rejection_reason_codes=json.dumps(
+                ["VIDEO_EVALUATION_FAILED"],
+                ensure_ascii=False,
+            ),
+            summary_text=(
+                "영상 자동 평가에 실패했습니다. 실패 사유를 확인한 뒤 "
+                "다운로드한 JSON과 원본 영상을 함께 검토해 주세요."
+            ),
+            evaluation_status="failed",
+            evaluation_error=error_detail,
+        )
+    )
+    db.commit()
+
+    from routers.results import build_result_response
+
+    return build_result_response(video_id, db)
 
 
 @router.post(
@@ -192,7 +252,12 @@ def analyze(
         )
     except VideoEvaluationError as exc:
         db.rollback()
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        return _save_failed_evaluation(
+            db,
+            video_id,
+            list(items),
+            exc.detail,
+        )
 
     item_results: list[models.ItemResult] = []
     for item, outcome in evaluation_outcomes:
@@ -220,6 +285,8 @@ def analyze(
         final_verdict=score.final_verdict,
         main_rejection_reason_codes=__import__("json").dumps(score.main_rejection_reason_codes, ensure_ascii=False),
         summary_text=score.summary_text,
+        evaluation_status="success",
+        evaluation_error="",
     )
     db.add(result)
     db.commit()

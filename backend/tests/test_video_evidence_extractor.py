@@ -70,6 +70,60 @@ def test_parse_frame_analysis_response_extracts_visible_text():
     assert '"video_visual_summary": "앱 화면이 보임"' in visual_evidence
 
 
+def test_parse_frame_analysis_response_repairs_unquoted_array_text():
+    content = """
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "2.985초 부근",
+      "visible_text": ["hersteller"],
+      "objects": ["hersteller" 병들, 꽃병, 팔찌, 액자, 상자],
+      "brands_logos": ["hersteller"],
+      "scene": "제품이 진열된 장면",
+      "actions": [],
+      "visual_style": "밝은 제품 소개 영상"
+    }
+  ],
+  "video_visual_summary": "제품 사용 장면",
+  "uncertainties": []
+}
+"""
+
+    ocr_text, visual_evidence = parse_frame_analysis_response(content)
+    payload = json.loads(visual_evidence)
+
+    assert ocr_text == "hersteller"
+    assert payload["frames"][0]["objects"] == [
+        "hersteller 병들",
+        "꽃병",
+        "팔찌",
+        "액자",
+        "상자",
+    ]
+    assert any(
+        str(value).startswith("FRAME_JSON_LOCALLY_REPAIRED:")
+        for value in payload["uncertainties"]
+    )
+
+
+def test_frame_repair_request_uses_hcx007_structured_output():
+    body = video_evidence_extractor._build_frame_repair_request_body(
+        '{"frames": [oops]}',
+        "invalid JSON",
+        8192,
+    )
+
+    assert body["maxCompletionTokens"] == 4096
+    assert "thinking" not in body
+    assert body["responseFormat"]["type"] == "json"
+    assert body["responseFormat"]["schema"]["required"] == [
+        "frames",
+        "video_visual_summary",
+        "uncertainties",
+    ]
+
+
 def test_enrich_video_evidence_uses_saved_mp4_frames(monkeypatch, tmp_path):
     video_path = tmp_path / "sample.mp4"
     video_path.write_bytes(b"fake-mp4")
@@ -141,3 +195,100 @@ def test_enrich_video_evidence_uses_saved_mp4_frames(monkeypatch, tmp_path):
     assert AUTO_FRAME_ANALYSIS_MARKER in video.detected_objects_text
     assert "앱 탐색 화면" in video.detected_objects_text
     assert raw_path.exists()
+
+
+def test_enrich_video_evidence_repairs_invalid_frame_json(monkeypatch, tmp_path):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    (tmp_path / "sample_frame_01.jpg").write_bytes(b"frame")
+    prompt_path = tmp_path / "frame_prompt.txt"
+    prompt_path.write_text("프레임을 JSON으로 분석", encoding="utf-8")
+    raw_path = tmp_path / "raw_frame_response.json"
+    repaired_path = tmp_path / "repaired_frame_response.json"
+    malformed_content = '{"frames": [oops]}'
+    repaired_content = json.dumps(
+        {
+            "frames": [
+                {
+                    "frame_index": 1,
+                    "timestamp_label": "2초",
+                    "visible_text": ["hersteller"],
+                    "objects": ["바디워시"],
+                    "brands_logos": ["hersteller"],
+                    "scene": "욕실",
+                    "actions": ["제품을 듦"],
+                    "visual_style": "밝음",
+                }
+            ],
+            "video_visual_summary": "바디워시 소개 영상",
+            "uncertainties": [],
+        },
+        ensure_ascii=False,
+    )
+    calls = []
+
+    def fake_request(_base_url, model, _api_key, request_body):
+        calls.append((model, request_body))
+        return malformed_content if len(calls) == 1 else repaired_content
+
+    monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setenv("VIDEO_FRAME_ANALYSIS", "on")
+    monkeypatch.setenv("VIDEO_FRAME_REPAIR_MODEL", "HCX-007")
+    monkeypatch.delenv("CLOVA_SPEECH_INVOKE_URL", raising=False)
+    monkeypatch.delenv("CLOVA_SPEECH_SECRET", raising=False)
+    monkeypatch.setattr(video_evidence_extractor, "FRAME_PROMPT_PATH", prompt_path)
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "RAW_FRAME_RESPONSE_PATH",
+        raw_path,
+    )
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "REPAIRED_FRAME_RESPONSE_PATH",
+        repaired_path,
+    )
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "_request_clova_content",
+        fake_request,
+    )
+    video = make_video(video_path)
+
+    enrich_video_evidence(video)
+
+    assert [model for model, _body in calls] == ["HCX-005", "HCX-007"]
+    assert calls[1][1]["responseFormat"]["type"] == "json"
+    assert "thinking" not in calls[1][1]
+    assert raw_path.read_text(encoding="utf-8") == malformed_content
+    assert repaired_path.read_text(encoding="utf-8") == repaired_content
+    assert "바디워시 소개 영상" in video.detected_objects_text
+
+
+def test_salvage_frame_analysis_response_preserves_valid_frames():
+    content = """
+응답 앞부분
+{
+  "frame_index": 1,
+  "timestamp_label": "2초",
+  "visible_text": ["hersteller"],
+  "objects": ["바디워시"],
+  "brands_logos": ["hersteller"],
+  "scene": "욕실",
+  "actions": ["제품을 듦"],
+  "visual_style": "밝음"
+}
+응답 뒷부분이 손상됨
+"""
+
+    salvaged = video_evidence_extractor._salvage_frame_analysis_response(content)
+
+    assert salvaged is not None
+    ocr_text, visual_evidence = salvaged
+    payload = json.loads(visual_evidence)
+    assert ocr_text == "hersteller"
+    assert len(payload["frames"]) == 1
+    assert payload["frames"][0]["objects"] == ["바디워시"]
+    assert any(
+        str(value).startswith("FRAME_JSON_PARTIALLY_SALVAGED:")
+        for value in payload["uncertainties"]
+    )

@@ -1,6 +1,6 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -36,6 +36,8 @@ def build_result_response(video_id: int, db: Session) -> dict:
             "final_verdict": video_result.final_verdict,
             "main_rejection_reason_codes": reason_codes,
             "summary_text": video_result.summary_text,
+            "evaluation_status": video_result.evaluation_status or "success",
+            "evaluation_error": video_result.evaluation_error or None,
         },
         "item_results": [
             {
@@ -62,6 +64,30 @@ def get_result(video_id: int, db: Session = Depends(get_db)):
     if db.get(models.Video, video_id) is None:
         raise HTTPException(status_code=404, detail="영상을 찾을 수 없습니다.")
     return build_result_response(video_id, db)
+
+
+@router.get("/videos/{video_id}/evaluation.json")
+def download_evaluation_json(video_id: int, db: Session = Depends(get_db)):
+    video = db.get(models.Video, video_id)
+    if video is None:
+        raise HTTPException(status_code=404, detail="영상을 찾을 수 없습니다.")
+    result = build_result_response(video_id, db)
+    video_result = result["video_result"]
+    payload = {
+        "video_id": video_id,
+        "campaign_id": video.campaign_id,
+        "filename": video.filename,
+        "evaluation_status": video_result["evaluation_status"],
+        "evaluation_error": video_result["evaluation_error"],
+        "video_result": video_result,
+        "items": result["item_results"],
+    }
+    filename = f"video_{video_id}_evaluation_result.json"
+    return Response(
+        content=json.dumps(payload, ensure_ascii=False, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.post("/item-results/{item_result_id}/override", response_model=schemas.FullResultRead)
@@ -114,4 +140,3 @@ def override_item_result(
     video_result.summary_text = score.summary_text
     db.commit()
     return build_result_response(item_result.video_id, db)
-

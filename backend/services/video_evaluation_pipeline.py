@@ -19,6 +19,40 @@ REPAIRED_EVALUATION_RESPONSE_PATH = (
     DEBUG_OUTPUT_DIR / "latest_video_evaluation_repair_response.json"
 )
 ALLOWED_STATUSES = {"PASS", "FAIL", "HUMAN_REVIEW"}
+EVALUATION_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "item_id": {"type": "string"},
+                    "status": {
+                        "type": "string",
+                        "enum": ["PASS", "FAIL", "HUMAN_REVIEW"],
+                    },
+                    "evidence_text": {"type": "string"},
+                    "rejection_reason_code": {"type": "string"},
+                    "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                    },
+                },
+                "required": [
+                    "item_id",
+                    "status",
+                    "evidence_text",
+                    "rejection_reason_code",
+                    "confidence",
+                ],
+            },
+        },
+    },
+    "required": ["items"],
+}
 
 
 class VideoEvaluationError(Exception):
@@ -190,12 +224,23 @@ def _normalize_salvage_result(raw_result: dict) -> dict:
             status = "PASS"
         elif approved in {"false", "0", "no"}:
             status = "FAIL"
+        elif approved == "":
+            try:
+                if float(normalized.get("score_awarded", 0) or 0) > 0:
+                    status = "PASS"
+            except (TypeError, ValueError):
+                pass
         if status:
             normalized["status"] = status
     if normalized.get("confidence") in {None, ""}:
         normalized["confidence"] = 1.0
     reason = str(normalized.get("rejection_reason_code", "")).strip().upper()
-    if reason in {"", "NULL", "NONE", "REJECTION_REASON_CODE_EMPTY"}:
+    if status == "PASS" or reason in {
+        "",
+        "NULL",
+        "NONE",
+        "REJECTION_REASON_CODE_EMPTY",
+    }:
         normalized["rejection_reason_code"] = None
     return normalized
 
@@ -282,6 +327,21 @@ def _build_chat_request_body(messages: list[dict], model: str, max_tokens: int) 
     return request_body
 
 
+def _build_evaluation_request_body(
+    messages: list[dict],
+    model: str,
+    max_tokens: int,
+) -> dict:
+    request_body = _build_chat_request_body(messages, model, max_tokens)
+    if model.upper().startswith("HCX-007"):
+        request_body.pop("thinking", None)
+        request_body["responseFormat"] = {
+            "type": "json",
+            "schema": EVALUATION_RESPONSE_SCHEMA,
+        }
+    return request_body
+
+
 def _request_clova_content(
     base_url: str,
     model: str,
@@ -303,6 +363,8 @@ def _request_clova_content(
         payload = response.json()
     except httpx.HTTPStatusError as exc:
         response_detail = ""
+        error_code = ""
+        error_message = ""
         try:
             error_payload = exc.response.json()
             error_status = (
@@ -317,6 +379,29 @@ def _request_clova_content(
             )
         except ValueError:
             response_detail = exc.response.text.strip()[:500]
+
+        compatibility_detail = " ".join(
+            (error_code, error_message, response_detail)
+        ).casefold()
+        if (
+            exc.response.status_code == 400
+            and "responseFormat" in request_body
+            and "invalid parameter" in compatibility_detail
+            and (
+                "responseformat" in compatibility_detail
+                or "thinking" in compatibility_detail
+            )
+        ):
+            fallback_body = dict(request_body)
+            fallback_body.pop("responseFormat", None)
+            fallback_body.pop("thinking", None)
+            return _request_clova_content(
+                base_url,
+                model,
+                api_key,
+                fallback_body,
+            )
+
         detail_suffix = f", {response_detail}" if response_detail else ""
         raise VideoEvaluationError(
             "CLOVA 요청에 실패했습니다. "
@@ -339,9 +424,14 @@ def _request_clova_content(
 
 def _build_repair_prompt(content: str, validation_error: str) -> str:
     return (
-        "이전 영상 평가 JSON이 검증에 실패했습니다.\n"
+        "이전 영상 평가 응답의 형식 검증에 실패했습니다.\n"
         f"검증 오류: {validation_error}\n\n"
         "내용을 다시 평가하지 말고 JSON 구조와 누락된 필드만 고치세요. "
+        "원본의 판정 의미와 evidence_text를 변경하지 마세요. "
+        "원본이 PASS 또는 TRUE이면 반드시 PASS로 유지하고 rejection_reason_code를 "
+        "빈 문자열로 만드세요. 원본이 FALSE이면 FAIL로 유지하세요. 원본 판정이 "
+        "비어 있는 항목만 HUMAN_REVIEW로 변환하세요. 오류 코드만 보고 TRUE/PASS를 "
+        "FAIL로 뒤집으면 안 됩니다. "
         "최상위 객체는 items 배열 하나를 포함해야 하며 각 항목에는 item_id, status, "
         "evidence_text, rejection_reason_code, confidence가 있어야 합니다. "
         "status는 PASS, FAIL, HUMAN_REVIEW 중 하나이고 confidence는 0~1 숫자입니다. "
@@ -398,13 +488,18 @@ def _evaluate_with_clova(
         base_url,
         model,
         api_key,
-        _build_chat_request_body(messages, model, max_tokens),
+        _build_evaluation_request_body(messages, model, max_tokens),
     )
     _write_debug_response(RAW_EVALUATION_RESPONSE_PATH, content)
 
     try:
         return parse_evaluation_response(content, guideline_items)
     except VideoEvaluationError as first_error:
+        if _parse_evaluation_csv(content) is not None:
+            salvaged = _salvage_evaluation_responses([content], guideline_items)
+            if salvaged is not None:
+                return salvaged
+
         repair_messages = [
             {
                 "role": "system",
@@ -420,19 +515,31 @@ def _evaluate_with_clova(
                 base_url,
                 model,
                 api_key,
-                _build_chat_request_body(repair_messages, model, max_tokens),
+                _build_evaluation_request_body(
+                    repair_messages,
+                    model,
+                    max_tokens,
+                ),
             )
             _write_debug_response(REPAIRED_EVALUATION_RESPONSE_PATH, repaired_content)
             try:
-                return parse_evaluation_response(repaired_content, guideline_items)
+                repaired_outcomes = parse_evaluation_response(
+                    repaired_content,
+                    guideline_items,
+                )
             except VideoEvaluationError:
                 salvaged = _salvage_evaluation_responses(
-                    [repaired_content, content],
+                    [content, repaired_content],
                     guideline_items,
                 )
                 if salvaged is not None:
                     return salvaged
                 raise
+            salvaged = _salvage_evaluation_responses(
+                [content, repaired_content],
+                guideline_items,
+            )
+            return salvaged if salvaged is not None else repaired_outcomes
         except VideoEvaluationError:
             salvaged = _salvage_evaluation_responses([content], guideline_items)
             if salvaged is not None:

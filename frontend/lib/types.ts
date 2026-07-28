@@ -94,6 +94,8 @@ export type FullResult = {
     final_verdict: "pass" | "revision_request" | "fail" | "human_review";
     main_rejection_reason_codes: string[];
     summary_text: string;
+    evaluation_status: "success" | "failed";
+    evaluation_error: string | null;
   };
   item_results: ItemResult[];
 };

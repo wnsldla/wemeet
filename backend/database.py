@@ -56,3 +56,22 @@ def init_db() -> None:
         with engine.begin() as connection:
             for statement in migrations:
                 connection.execute(text(statement))
+
+    video_result_columns = {
+        column["name"] for column in inspect(engine).get_columns("video_results")
+    }
+    video_result_migrations: list[str] = []
+    if "evaluation_status" not in video_result_columns:
+        video_result_migrations.append(
+            "ALTER TABLE video_results ADD COLUMN evaluation_status "
+            "VARCHAR(20) NOT NULL DEFAULT 'success'"
+        )
+    if "evaluation_error" not in video_result_columns:
+        video_result_migrations.append(
+            "ALTER TABLE video_results ADD COLUMN evaluation_error "
+            "TEXT NOT NULL DEFAULT ''"
+        )
+    if video_result_migrations:
+        with engine.begin() as connection:
+            for statement in video_result_migrations:
+                connection.execute(text(statement))

@@ -263,6 +263,10 @@ a.video-history-item:hover { transform: translateX(4px); border-color: #beb9ae; 
 .success-icon { width: 58px; height: 58px; margin: 0 auto 18px; display: grid; place-items: center; color: white; border-radius: 50%; background: var(--green); font-size: 27px; }
 
 .result-hero { padding: 30px; display: grid; grid-template-columns: 1fr 150px 220px; align-items: center; gap: 28px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow); }
+.evaluation-failure-alert { margin: 0 0 12px; }
+.evaluation-failure-alert strong { display: block; margin-bottom: 5px; }
+.evaluation-failure-alert p + p { margin-top: 4px; }
+.result-download-actions { margin: 0 0 14px; display: flex; justify-content: flex-end; }
 .result-verdict h2 { margin-bottom: 7px; font-size: 40px; }
 .result-verdict p { margin: 0; }
 .result-pass .result-verdict h2 { color: var(--green); }

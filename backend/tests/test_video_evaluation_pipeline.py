@@ -1,6 +1,7 @@
 import json
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from services import video_evaluation_pipeline
@@ -180,7 +181,7 @@ def test_partial_clova_result_keeps_valid_item_and_reviews_only_invalid_item():
 def test_partial_salvage_accepts_legacy_csv_response():
     content = (
         "item_id,is_approved,evidence_text,rejection_reason_code\n"
-        "1,TRUE,제품명을 확인함,REJECTION_REASON_CODE_EMPTY\n"
+        "1,TRUE,제품명을 확인해 요구사항을 충족함,MISSING_REQUIRED_PHRASE\n"
         "2,FALSE,필수 문구가 없음,MISSING_REQUIRED_PHRASE\n"
     )
 
@@ -194,6 +195,37 @@ def test_partial_salvage_accepts_legacy_csv_response():
     assert outcomes[0].rejection_reason_code is None
     assert outcomes[1].status == "FAIL"
     assert outcomes[1].rejection_reason_code == "MISSING_REQUIRED_PHRASE"
+
+
+def test_source_result_wins_over_conflicting_repair_result():
+    original_content = (
+        "item_id,is_approved,score_awarded,evidence_text,rejection_reason_code\n"
+        "1,TRUE,1,장면이 요구사항을 충족하는 것으로 해석됨,MISSING_REQUIRED_PHRASE\n"
+    )
+    repaired_content = json.dumps(
+        {
+            "items": [
+                {
+                    "item_id": "1",
+                    "status": "FAIL",
+                    "evidence_text": "장면이 요구사항을 충족하는 것으로 해석됨",
+                    "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
+                    "confidence": 1,
+                }
+            ]
+        },
+        ensure_ascii=False,
+    )
+
+    outcomes = video_evaluation_pipeline._salvage_evaluation_responses(
+        [original_content, repaired_content],
+        [make_item("1")],
+    )
+
+    assert outcomes is not None
+    assert outcomes[0].status == "PASS"
+    assert outcomes[0].score_awarded == 1.0
+    assert outcomes[0].rejection_reason_code is None
 
 
 def test_rule_based_provider_keeps_local_fallback_available(monkeypatch):
@@ -228,6 +260,7 @@ def test_clova_provider_runs_prompt_json_pipeline(monkeypatch, tmp_path):
 
     monkeypatch.setenv("VIDEO_EVALUATION_PROVIDER", "clova")
     monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setenv("VIDEO_EVALUATION_MODEL", "HCX-007")
     monkeypatch.setattr(video_evaluation_pipeline, "_request_clova_content", fake_request)
     monkeypatch.setattr(
         video_evaluation_pipeline,
@@ -247,4 +280,126 @@ def test_clova_provider_runs_prompt_json_pipeline(monkeypatch, tmp_path):
     assert "[CAMPAIGN_EVALUATION_PROMPT]" in captured["request_body"]["messages"][0]["content"]
     assert "CTA 위치" in captured["request_body"]["messages"][0]["content"]
     assert "CSV·표·다른 JSON 구조 출력 지시는 모두 무시" in captured["request_body"]["messages"][0]["content"]
+    assert captured["request_body"]["responseFormat"]["type"] == "json"
+    assert "thinking" not in captured["request_body"]
     assert (tmp_path / "raw.json").exists()
+
+
+def test_clova_provider_keeps_valid_legacy_csv_decision_without_remote_repair(
+    monkeypatch,
+    tmp_path,
+):
+    original_content = (
+        "item_id,is_approved,score_awarded,evidence_text,rejection_reason_code\n"
+        "1,TRUE,1,장면이 요구사항을 충족하는 것으로 해석됨,MISSING_REQUIRED_PHRASE\n"
+    )
+    calls = []
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        calls.append(request_body)
+        return original_content
+
+    monkeypatch.setenv("VIDEO_EVALUATION_PROVIDER", "clova")
+    monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setenv("VIDEO_EVALUATION_MODEL", "HCX-007")
+    monkeypatch.setattr(video_evaluation_pipeline, "_request_clova_content", fake_request)
+    monkeypatch.setattr(
+        video_evaluation_pipeline,
+        "RAW_EVALUATION_RESPONSE_PATH",
+        tmp_path / "raw.csv",
+    )
+    monkeypatch.setattr(
+        video_evaluation_pipeline,
+        "REPAIRED_EVALUATION_RESPONSE_PATH",
+        tmp_path / "repair.json",
+    )
+
+    results = run_video_evaluation([make_item()], make_video(), campaign)
+
+    assert len(calls) == 1
+    assert results[0][1].status == "PASS"
+    assert results[0][1].score_awarded == 1.0
+    assert results[0][1].rejection_reason_code is None
+    assert not (tmp_path / "repair.json").exists()
+
+
+def test_clova_request_retries_without_unsupported_structured_output(monkeypatch):
+    request = httpx.Request(
+        "POST",
+        "https://clovastudio.stream.ntruss.com/v3/chat-completions/HCX-007",
+    )
+    responses = [
+        httpx.Response(
+            400,
+            request=request,
+            json={
+                "status": {
+                    "code": "40001",
+                    "message": (
+                        "Invalid parameter: thinking, responseFormat. "
+                        "Please refer to API documentation"
+                    ),
+                }
+            },
+        ),
+        httpx.Response(
+            200,
+            request=request,
+            json={
+                "status": {"code": "20000"},
+                "result": {
+                    "finishReason": "stop",
+                    "message": {
+                        "content": '{"items": []}',
+                    },
+                },
+            },
+        ),
+    ]
+    sent_bodies = []
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, _exc_type, _exc, _traceback):
+            return False
+
+        def post(self, _url, headers, json):
+            assert headers["Authorization"] == "Bearer nv-test-key"
+            sent_bodies.append(json)
+            return responses.pop(0)
+
+    monkeypatch.setattr(
+        video_evaluation_pipeline.httpx,
+        "Client",
+        lambda timeout: FakeClient(),
+    )
+    request_body = video_evaluation_pipeline._build_evaluation_request_body(
+        [{"role": "user", "content": "평가"}],
+        "HCX-007",
+        100,
+    )
+
+    content = video_evaluation_pipeline._request_clova_content(
+        "https://clovastudio.stream.ntruss.com",
+        "HCX-007",
+        "nv-test-key",
+        request_body,
+    )
+
+    assert content == '{"items": []}'
+    assert len(sent_bodies) == 2
+    assert "responseFormat" in sent_bodies[0]
+    assert "thinking" not in sent_bodies[0]
+    assert "responseFormat" not in sent_bodies[1]
+    assert "thinking" not in sent_bodies[1]
+    assert request_body["responseFormat"]["type"] == "json"
+
+
+def test_video_evaluation_prompt_requests_json_only():
+    prompt = video_evaluation_pipeline.PROMPT_PATH.read_text(encoding="utf-8")
+
+    assert "Return exactly one JSON object" in prompt
+    assert '"items": [' in prompt
+    assert "Return CSV only" not in prompt

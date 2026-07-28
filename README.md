@@ -16,6 +16,7 @@
 - 정규화 JSON·영상 증거·사용자 프롬프트를 결합한 HCX-007 평가
 - 영상 파일, 대표 장면, 보조 분석 텍스트 로컬 저장
 - 체크리스트 항목별 `PASS`, `FAIL`, `HUMAN_REVIEW` 판정
+- 평가 실패 시에도 결과 화면 이동, 실패 사유 보존 및 JSON 다운로드
 - 총점, 필수 항목 이수율, 최종 판정, 판단 근거, 사유 코드 표시
 - 운영자 항목 판정 변경 API
 
@@ -216,6 +217,7 @@ detected_objects_text: 선크림, 제품 패키지
 | POST / GET | `/campaigns/{campaign_id}/videos`                        | 영상 업로드 / 목록                   |
 | POST       | `/videos/{video_id}/analyze`                             | 항목별 평가 실행                     |
 | GET        | `/videos/{video_id}/result`                              | 평가 결과 조회                       |
+| GET        | `/videos/{video_id}/evaluation.json`                     | 성공·실패 평가 결과 JSON 다운로드    |
 | POST       | `/item-results/{item_result_id}/override`                | 운영자 판정 변경                     |
 
 ## 테스트

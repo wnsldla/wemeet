@@ -1,15 +1,53 @@
-item_id,alternative_group_id,source_page,original_clause,applicable_product,guideline_type,group,requirement_text,critical_flag,detection_method,score_weight,need_human_check,is_approved,score_awarded,evidence_text,rejection_reason_code
-ITEM_001,,3,"Let the viewer feel the anticipation of discovering quick, addictive K-drama shortforms loved overseas.",UNSPECIFIED,do,tone_and_mood,시청자가 해외에서 사랑받는 빠르고 중독성 있는 K-드라마 쇼트폼을 발견하는 기대감을 느끼도록 연출해야 함,False,multimodal_ai,1,True,TRUE,1,00:03-00:05 시각 "3 K-drama shorts you can watch anytime, anywhere." 텍스트 노출로 해외에서 사랑받는 K-드라마 쇼트폼에 대한 기대감을 전달함,
-ITEM_002,,8,"Keep the tone light, natural, and reaction-based (e.g., vibes, acting style, pacing)",UNSPECIFIED,do,tone_and_mood,톤을 가볍고 자연스럽고 반응 기반으로 유지해야 함 (예: 바이브, 연기 스타일, 페이싱),False,multimodal_ai,1,True,TRUE,1,영상 전체 밝은 조명과 자연스러운 색감, 손가락으로 가리키는 제스처와 휴대전화 화면을 보여주는 행동으로 가볍고 자연스러운 톤이 유지됨,
-ITEM_003,,8,"Use the provided assets only (no extra footage needed)",UNSPECIFIED,dont,specific_action_or_scene,제공된 자산 이외의 추가 영상을 사용하지 말아야 함,False,multimodal_ai,1,True,TRUE,1,영상 전체 제공된 자산만 사용되고 추가적인 영상이 포함되지 않음,
-ITEM_004,,8,"Highlight acting, mood, pacing, visuals instead of story",UNSPECIFIED,do,specific_action_or_scene,스토리 대신 연기와 분위기, 페이싱, 비주얼을 강조해야 함,False,multimodal_ai,1,True,TRUE,1,영상 전체 다양한 K-드라마 쇼트폼 제목과 장면들로 연기와 분위기, 페이싱, 비주얼이 강조됨,
-ITEM_005,,8,"Keep it short and easy to follow (1–2 lines per drama)",UNSPECIFIED,do,specific_action_or_scene,각 드라마마다 1~2줄로 짧고 이해하기 쉽게 설명해야 함,False,multimodal_ai,1,True,TRUE,1,영상 전체 각 드라마 제목이 1~2줄로 짧고 이해하기 쉽게 나열됨,
-ITEM_006,,8,"Maintain consistent recommendation tone across all 4 clips",UNSPECIFIED,do,tone_and_mood,모든 4개의 클립에 걸쳐 일관된 추천 톤을 유지해야 함,False,multimodal_ai,1,True,TRUE,1,영상 전체 모든 클립에서 일관된 추천 톤이 유지됨,
-ITEM_007,,8,"Use the provided app screenshots",UNSPECIFIED,do,specific_action_or_scene,제공된 앱 스크린샷을 사용해야 함,False,multimodal_ai,1,True,TRUE,1,영상 전체 휴대전화 화면에 제공된 앱 스크린샷이 사용됨,
-ITEM_008,,8,"Show the UI naturally (scrolling / browsing is optional)",UNSPECIFIED,do,specific_action_or_scene,UI를 자연스럽게 보여줘야 함 (스크롤링/브라우징은 선택사항),False,multimodal_ai,1,True,TRUE,1,영상 전체 휴대전화 화면에서 UI가 자연스럽게 보여짐,
-ITEM_009,,8,"Mention that the app is available globally (not in Korea)",UNSPECIFIED,do,required_mention,앱이 한국 외 전 세계에서 이용 가능하다는 점을 언급해야 함,False,asr,1,True,FALSE,0,영상 전체에서 앱이 한국 외 전 세계에서 이용 가능하다는 점이 언급되지 않음,MISSING_REQUIRED_MENTION,
-ITEM_010,,8,"Keep the app mention near the end of the video, not at the beginning",UNSPECIFIED,do,specific_action_or_scene,앱 언급을 비디오의 시작 부분이 아닌 끝 부분에 배치해야 함,False,multimodal_ai,1,True,FALSE,0,영상 전체에서 앱 언급이 비디오의 끝 부분이 아닌 중간 부분에 배치됨,MISSING_SPECIFIC_ACTION_OR_SCENE,
-ITEM_011,,8,"Focus on Soonshot as a global short-form K-drama platform",UNSPECIFIED,do,tone_and_mood,글로벌 숏폼 K-드라마 플랫폼으로서의 SOONSHOT에 초점을 맞춰야 함,False,multimodal_ai,1,True,TRUE,1,영상 전체에서 'soonshot' 텍스트와 다양한 K-드라마 쇼트폼 제목으로 글로벌 숏폼 K-드라마 플랫폼으로서의 SOONSHOT에 초점이 맞춰짐,
-ITEM_012,,8,"End line / Overlay: 'Watch these global K-drama shorts on Soonshot.' 'Available outside Korea on the Soonshot app.'",UNSPECIFIED,do,required_phrase,엔딩 라인 또는 오버레이로 '이 글로벌 K-드라마 쇼트를 SOONSHOT에서 시청하세요.' 및 '한국 외 지역에서 SOONSHOT 앱을 통해 이용 가능합니다.'를 사용해야 함,False,ocr,1,True,FALSE,0,영상 전체에서 엔딩 라인 또는 오버레이에 지정된 문구가 포함되지 않음,MISSING_REQUIRED_PHRASE,
-ITEM_013,,8,"Must Tag: TikTok → @soonshot_id Instagram → @soonshot.official / @soonshot_id",UNSPECIFIED,do,required_phrase,TikTok 게시물의 경우 @soonshot_id 태그, Instagram 게시물의 경우 @soonshot.official 및 @soonshot_id 태그를 사용해야 함,False,rule-based,1,True,FALSE,0,영상 전체에서 TikTok 및 Instagram 태그가 보이지 않음,MISSING_REQUIRED_PHRASE,
-ITEM_014,,8,"Must Hashtags: #soonshot #kshortdrama #kdrama",UNSPECIFIED,do,required_phrase,반드시 해시태그 #soonshot, #kshortdrama, #kdrama를 사용해야 함,False,rule-based,1,True,FALSE,0,영상 전체에서 해시태그가 보이지 않음,MISSING_REQUIRED_PHRASE
+{
+  "items": [
+    {
+      "item_id": "ITEM_001",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "비디오 증거에서 TikTok 또는 Instagram 태그에 관한 명확한 정보가 없음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.8
+    },
+    {
+      "item_id": "ITEM_002",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "비디오 증거에서 요구된 해시태그가 포함되었는지 확인할 수 없음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.8
+    },
+    {
+      "item_id": "ITEM_003",
+      "status": "PASS",
+      "evidence_text": "비디오에서 샤워 후 바디로션을 사용하는 장면이 보이며, 자연스럽고 아늑한 분위기가 연출됨",
+      "rejection_reason_code": "",
+      "confidence": 0.9
+    },
+    {
+      "item_id": "ITEM_004",
+      "status": "PASS",
+      "evidence_text": "비디오에서 바디로션을 팔에 바르는 장면이 보이며 부드럽게 퍼지고 흡수되는 모습이 표현됨",
+      "rejection_reason_code": "",
+      "confidence": 0.9
+    },
+    {
+      "item_id": "ITEM_005",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "비디오에서 세 가지 Nearby Scented Balm의 소개나 사용법에 관한 명확한 정보가 없음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.8
+    },
+    {
+      "item_id": "ITEM_006",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "비디오에서 Nearby Scented Balm을 Signature Keyring에 부착하여 휴대하는 장면이 확인되지 않음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.8
+    },
+    {
+      "item_id": "ITEM_007",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "비디오에서 제공된 예시 문구를 오프닝 훅으로 사용했는지 확인할 수 없음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.8
+    }
+  ]
+}
