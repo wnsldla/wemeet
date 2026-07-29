@@ -51,6 +51,8 @@ campaign = SimpleNamespace(
     name="여름 캠페인",
     brand_name="테스트 브랜드",
     product_name="선크림",
+    creator_native_language="스페인어",
+    official_event_name="Noryangjin Global Seafood Festival 2026",
 )
 
 
@@ -67,6 +69,179 @@ def test_build_messages_contains_normalized_guideline_and_video_evidence_json():
     assert '"pass_condition": "제품명이 언급됨"' in messages[1]["content"]
     assert '"fail_condition": "제품명이 언급되지 않음"' in messages[1]["content"]
     assert '"transcript_text": "선크림을 소개합니다."' in messages[1]["content"]
+    assert '"creator_native_language": "스페인어"' in messages[1]["content"]
+    assert '"official_event_name": "Noryangjin Global Seafood Festival 2026"' in messages[1]["content"]
+
+
+def test_build_messages_passes_visual_timeline_as_json_object():
+    timeline = {
+        "analysis_status": "partial",
+        "frames": [
+            {
+                "frame_index": 1,
+                "timestamp_seconds": 2.5,
+                "scene": "제품을 손에 든 장면",
+            }
+        ],
+        "batch_errors": [{"batch_index": 2, "error": "request failed"}],
+    }
+    video = make_video(
+        detected_objects_text=(
+            "운영자 보충 메모\n\n"
+            f"{video_evaluation_pipeline.AUTO_FRAME_ANALYSIS_MARKER}\n"
+            f"{json.dumps(timeline, ensure_ascii=False)}"
+        )
+    )
+
+    messages = build_evaluation_messages(
+        [make_item()],
+        video,
+        campaign,
+        "평가 프롬프트",
+    )
+    content = messages[1]["content"]
+
+    assert '"detected_objects_text": "운영자 보충 메모"' in content
+    assert '"visual_timeline": {' in content
+    assert '"analysis_status": "partial"' in content
+    assert '"timestamp_seconds": 2.5' in content
+
+
+def _video_with_timeline(frames: list[dict]):
+    return make_video(
+        detected_objects_text=(
+            f"{video_evaluation_pipeline.AUTO_FRAME_ANALYSIS_MARKER}\n"
+            f"{json.dumps({'analysis_status': 'success', 'frames': frames}, ensure_ascii=False)}"
+        )
+    )
+
+
+def _outcome(
+    status: str,
+    evidence_text: str,
+    reason: str | None = "HUMAN_REVIEW_REQUIRED",
+):
+    return video_evaluation_pipeline.EvaluationOutcome(
+        status=status,
+        is_approved=status == "PASS",
+        score_awarded=1.0 if status == "PASS" else 0.0,
+        evidence_text=evidence_text,
+        rejection_reason_code=None if status == "PASS" else reason,
+        needs_human_review=status == "HUMAN_REVIEW",
+        confidence=0.75,
+    )
+
+
+def test_evidence_guard_passes_voiceover_or_subtitle_when_subtitle_is_confirmed():
+    item = make_item(
+        "ITEM_003",
+        group="audio_track",
+        original_clause="Use voiceover or subtitles to explain the visit.",
+        requirement_text="음성 또는 자막으로 방문 맥락을 설명해야 함",
+        pass_condition="음성 또는 자막 중 하나로 방문 맥락이 설명됨",
+        fail_condition="음성과 자막 모두에서 설명이 확인되지 않음",
+        score_weight=1.5,
+    )
+    video = _video_with_timeline(
+        [
+            {
+                "frame_index": 3,
+                "timestamp_seconds": 2.4,
+                "visible_text": ["Hoy visitamos el mercado", "Today we visit the market"],
+                "scene": "시장 방문을 소개하는 자막",
+                "analysis_status": "success",
+            }
+        ]
+    )
+
+    guarded = video_evaluation_pipeline.apply_evidence_consistency_guards(
+        [item],
+        [_outcome("HUMAN_REVIEW", "자막이 포함되어 있으나 음성 해설의 유무는 명확하지 않습니다.")],
+        video,
+    )
+
+    assert guarded[0].status == "PASS"
+    assert guarded[0].score_awarded == 1.5
+    assert guarded[0].rejection_reason_code is None
+    assert "00:02" in guarded[0].evidence_text
+    assert "음성 또는 자막 중 하나" in guarded[0].evidence_text
+
+
+def test_evidence_guard_does_not_relax_true_voiceover_and_subtitle_requirement():
+    item = make_item(
+        "ITEM_AND",
+        group="audio_track",
+        original_clause="Use voiceover and subtitles.",
+        requirement_text="음성과 자막을 모두 제공해야 함",
+        pass_condition="음성과 자막이 모두 확인됨",
+        fail_condition="둘 중 하나라도 누락됨",
+    )
+    video = _video_with_timeline(
+        [{"timestamp_seconds": 1, "visible_text": ["subtitle"], "scene": "자막"}]
+    )
+
+    guarded = video_evaluation_pipeline.apply_evidence_consistency_guards(
+        [item],
+        [_outcome("HUMAN_REVIEW", "자막은 확인되지만 음성은 확인할 수 없음")],
+        video,
+    )
+
+    assert guarded[0].status == "HUMAN_REVIEW"
+
+
+def test_evidence_guard_passes_timestamped_external_entrance_scene():
+    item = make_item(
+        "ITEM_002",
+        group="specific_action_or_scene",
+        original_clause="Show the exterior entrance of Noryangjin Fish Market.",
+        requirement_text="노량진수산시장 외부 입구를 보여줘야 함",
+        pass_condition="시장 외부 입구와 건물 간판이 확인됨",
+        fail_condition="외부 입구 장면이 없음",
+        score_weight=2.0,
+    )
+    video = _video_with_timeline(
+        [
+            {
+                "frame_index": 2,
+                "timestamp_seconds": 1.367,
+                "visible_text": ["노량진수산시장"],
+                "objects": ["market building", "sign"],
+                "scene": "Outdoors in front of the Noryangjin Fish Market building",
+                "analysis_status": "success",
+            }
+        ]
+    )
+
+    guarded = video_evaluation_pipeline.apply_evidence_consistency_guards(
+        [item],
+        [_outcome("HUMAN_REVIEW", "외부 입구인지 추가 확인 필요")],
+        video,
+    )
+
+    assert guarded[0].status == "PASS"
+    assert guarded[0].score_awarded == 2.0
+    assert "00:01" in guarded[0].evidence_text
+
+
+def test_evidence_guard_corrects_face_blur_failure_code():
+    item = make_item(
+        "ITEM_005",
+        guideline_type="dont",
+        group="video_filter",
+        original_clause="Blur all third-party faces.",
+        requirement_text="일반인 얼굴은 블러 또는 모자이크 처리해야 함",
+        pass_condition="모든 일반인 얼굴이 가려짐",
+        fail_condition="가려지지 않은 일반인 얼굴이 노출됨",
+    )
+
+    guarded = video_evaluation_pipeline.apply_evidence_consistency_guards(
+        [item],
+        [_outcome("FAIL", "00:10에 블러 처리되지 않은 일반인 얼굴이 보임", "MISSING_REQUIRED_OBJECT_EXPOSURE")],
+        make_video(),
+    )
+
+    assert guarded[0].status == "FAIL"
+    assert guarded[0].rejection_reason_code == "PORTRAIT_RIGHTS_ISSUE"
 
 
 def test_parse_evaluation_response_maps_status_to_scoring_fields():

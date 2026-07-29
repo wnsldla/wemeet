@@ -1,0 +1,61 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "00:00",
+      "visible_text": ["Noryangjin Market"],
+      "objects": ["market stall", "people", "fish tanks", "signboards", "boxes"],
+      "brands_logos": ["불확실"],
+      "scene": "An overhead view of a bustling seafood market with various stalls and signs.",
+      "actions": ["people walking around", "stalls selling seafood"],
+      "visual_style": "A bright and busy market scene with colorful signs and lights."
+    },
+    {
+      "frame_id": "FRAME_00016",
+      "frame_index": 2,
+      "timestamp_label": "00:12.8",
+      "visible_text": ["pescado", "incredibly fresh fish"],
+      "objects": ["fish tank", "net", "person in red gloves", "person in yellow apron"],
+      "brands_logos": ["불확실"],
+      "scene": "A person in red gloves is handling fish in a tank.",
+      "actions": ["person handling fish", "other people observing"],
+      "visual_style": "A close-up view of a fish tank with a focus on the freshness of the fish."
+    },
+    {
+      "frame_id": "FRAME_00017",
+      "frame_index": 3,
+      "timestamp_label": "00:13.93",
+      "visible_text": ["fresquisimo", "incredibly fresh fish"],
+      "objects": ["people", "fish tanks", "seafood on display", "camera"],
+      "brands_logos": ["불확실"],
+      "scene": "A busy market area with people interacting near fish tanks.",
+      "actions": ["people examining seafood", "one person holding a pink cloth"],
+      "visual_style": "A lively market scene with a focus on the freshness of the seafood."
+    },
+    {
+      "frame_id": "FRAME_00018",
+      "frame_index": 4,
+      "timestamp_label": "00:14.73",
+      "visible_text": ["nos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["fish tanks", "seafood on display", "wet floor", "stacks of white boxes"],
+      "brands_logos": ["불확실"],
+      "scene": "A wide view of a busy seafood market with many people shopping.",
+      "actions": ["people shopping for seafood", "fish tanks filled with seafood"],
+      "visual_style": "A bustling market scene with a focus on the variety of seafood available."
+    },
+    {
+      "frame_id": "FRAME_00019",
+      "frame_index": 5,
+      "timestamp_label": "00:15.43",
+      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["fish tanks", "blue containers", "stacks of white boxes", "a signboard with seafood names"],
+      "brands_logos": ["불확실"],
+      "scene": "A close-up view of several fish tanks filled with different types of seafood.",
+      "actions": ["fish swimming in tanks", "several tanks lined up next to each other"],
+      "visual_style": "A detailed view of the seafood tanks with a focus on the variety of seafood."
+    }
+  ],
+  "video_visual_summary": "The video showcases the vibrant atmosphere of Noryangjin Market, highlighting the freshness and variety of seafood available. It captures various scenes from different parts of the market, emphasizing the bustling activity and the quality of the products.",
+  "uncertainties": []
+}

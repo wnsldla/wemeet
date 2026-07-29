@@ -26,7 +26,13 @@ export default function CampaignDetailPage() {
   const [videoHistory, setVideoHistory] = useState<CampaignVideoHistory[] | null>(null);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
-  const [editForm, setEditForm] = useState({ name: "", brand_name: "", product_name: "" });
+  const [editForm, setEditForm] = useState({
+    name: "",
+    brand_name: "",
+    product_name: "",
+    creator_native_language: "",
+    official_event_name: "",
+  });
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState("");
 
@@ -49,6 +55,8 @@ export default function CampaignDetailPage() {
       name: campaign.name,
       brand_name: campaign.brand_name,
       product_name: campaign.product_name,
+      creator_native_language: campaign.creator_native_language,
+      official_event_name: campaign.official_event_name,
     });
     setEditError("");
     setEditing(true);
@@ -110,6 +118,22 @@ export default function CampaignDetailPage() {
                 onChange={(event) => setEditForm({ ...editForm, product_name: event.target.value })}
               />
             </label>
+            <label className="field">
+              <span>크리에이터 모국어 (선택)</span>
+              <input
+                placeholder="예: 스페인어"
+                value={editForm.creator_native_language}
+                onChange={(event) => setEditForm({ ...editForm, creator_native_language: event.target.value })}
+              />
+            </label>
+            <label className="field">
+              <span>공식 행사명 (선택)</span>
+              <input
+                placeholder="예: Seoul Seafood Festival 2026"
+                value={editForm.official_event_name}
+                onChange={(event) => setEditForm({ ...editForm, official_event_name: event.target.value })}
+              />
+            </label>
           </div>
           {editError && <p className="alert alert-error" role="alert">{editError}</p>}
           <div className="form-actions campaign-edit-actions">
@@ -123,6 +147,8 @@ export default function CampaignDetailPage() {
         <section className="campaign-overview">
           <div><span>브랜드</span><strong>{campaign.brand_name}</strong></div>
           <div><span>평가 제품</span><strong>{campaign.product_name}</strong></div>
+          <div><span>크리에이터 모국어</span><strong>{campaign.creator_native_language || "미입력"}</strong></div>
+          <div><span>공식 행사명</span><strong>{campaign.official_event_name || "미입력"}</strong></div>
           <div><span>생성일</span><strong>{new Date(campaign.created_at).toLocaleDateString("ko-KR")}</strong></div>
         </section>
       )}

@@ -30,6 +30,25 @@ def init_db() -> None:
     import models  # noqa: F401 - model metadata registration
 
     Base.metadata.create_all(bind=engine)
+    campaign_columns = {
+        column["name"] for column in inspect(engine).get_columns("campaigns")
+    }
+    campaign_migrations: list[str] = []
+    if "creator_native_language" not in campaign_columns:
+        campaign_migrations.append(
+            "ALTER TABLE campaigns ADD COLUMN creator_native_language "
+            "VARCHAR(100) NOT NULL DEFAULT ''"
+        )
+    if "official_event_name" not in campaign_columns:
+        campaign_migrations.append(
+            "ALTER TABLE campaigns ADD COLUMN official_event_name "
+            "VARCHAR(250) NOT NULL DEFAULT ''"
+        )
+    if campaign_migrations:
+        with engine.begin() as connection:
+            for statement in campaign_migrations:
+                connection.execute(text(statement))
+
     columns = {column["name"] for column in inspect(engine).get_columns("guideline_items")}
     migrations: list[str] = []
     if "source_page" not in columns:

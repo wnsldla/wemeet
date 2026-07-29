@@ -1,0 +1,56 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "12.8초 부근",
+      "visible_text": ["Noryangjin Market"],
+      "objects": ["수족관", "사람들", "간판", "TV 스크린"],
+      "brands_logos": ["불확실"],
+      "scene": "넓은 실내 시장 공간으로, 다양한 해산물과 상인들이 보입니다.",
+      "actions": ["사람들이 시장을 돌아다니며 쇼핑함"],
+      "visual_style": "밝고 생동감 있는 색채와 활동적인 분위기."
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "13.933초 부근",
+      "visible_text": ["pescado", "incredibly fresh fish"],
+      "objects": ["장갑을 낀 사람", "수족관", "다양한 해산물"],
+      "brands_logos": ["불확실"],
+      "scene": "시장 내부의 해산물 판매 구역",
+      "actions": ["사람이 수족관에서 물고기를 잡음"],
+      "visual_style": "밝은 조명과 생생한 색상으로 활기찬 분위기."
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "14.733초 부근",
+      "visible_text": ["nos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["다양한 해산물", "수족관", "사람들"],
+      "brands_logos": ["불확실"],
+      "scene": "북적이는 해산물 시장의 또 다른 부분",
+      "actions": ["사람들이 해산물을 살펴보고 구매함"],
+      "visual_style": "밝은 조명과 생생한 색상으로 활기찬 분위기."
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "15.433초 부근",
+      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["다양한 해산물", "수족관", "파란색 구조물"],
+      "brands_logos": ["불확실"],
+      "scene": "다양한 해산물이 전시된 시장 구역",
+      "actions": ["해산물이 수족관에 담겨 있음"],
+      "visual_style": "밝은 조명과 생생한 색상으로 활기찬 분위기."
+    },
+    {
+      "frame_index": 5,
+      "timestamp_label": "16초 부근",
+      "visible_text": ["From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["파란색 구조물", "다양한 해산물", "바닥에 놓인 검은색 매트"],
+      "brands_logos": ["불확실"],
+      "scene": "다양한 해산물이 전시된 시장 구역의 바닥 부분",
+      "actions": ["해산물이 수족관에 담겨 있음"],
+      "visual_style": "밝은 조명과 생생한 색상으로 활기찬 분위기."
+    }
+  ],
+  "video_visual_summary": "이 영상은 서울의 노량진 수산시장의 활기찬 모습을 보여줍니다. 다양한 해산물, 상인들, 그리고 고객들이 보이며, 신선한 해산물의 중요성을 강조합니다. 또한, 이 시장은 COEX의 Seafood Fair로 이어지는 여정을 나타냅니다.",
+  "uncertainties": []
+}

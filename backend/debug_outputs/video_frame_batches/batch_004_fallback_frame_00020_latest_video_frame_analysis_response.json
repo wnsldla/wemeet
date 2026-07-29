@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "00:00:16",
+      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["aquariums", "seafood tanks", "boxes", "pipes"],
+      "brands_logos": ["COEX"],
+      "scene": "A seafood market with multiple tanks of marine life and a sign advertising seafood products.",
+      "actions": ["displaying seafood for sale"],
+      "visual_style": "Realistic depiction of a bustling market environment."
+    }
+  ],
+  "video_visual_summary": "The video showcases a lively seafood market at COEX, featuring various tanks filled with marine life and signs advertising different types of seafood available for purchase.",
+  "uncertainties": []
+}

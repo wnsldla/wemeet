@@ -1,0 +1,61 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["coreano"],
+      "objects": ["사람", "카메라", "목걸이"],
+      "brands_logos": [],
+      "scene": "실내 인터뷰 현장",
+      "actions": ["인터뷰 촬영", "대답하기"],
+      "visual_style": "자연스러운 조명, 실제 환경"
+    },
+    {
+      "frame_id": "FRAME_00041",
+      "frame_index": 2,
+      "timestamp_label": "37.5초 부근",
+      "visible_text": ["esta"],
+      "objects": ["음식"],
+      "brands_logos": [],
+      "scene": "접시 위의 음식",
+      "actions": ["설명하기"],
+      "visual_style": "클로즈업, 밝은 조명"
+    },
+    {
+      "frame_id": "FRAME_00042",
+      "frame_index": 3,
+      "timestamp_label": "38.6초 부근",
+      "visible_text": ["Tu qué piensas?", "What do you think?"],
+      "objects": ["사람", "카메라 삼각대", "부스", "의자"],
+      "brands_logos": ["A10", "코리아 씨푸드쇼"],
+      "scene": "전시회 또는 컨벤션 센터",
+      "actions": ["인터뷰 진행", "대답 준비"],
+      "visual_style": "밝은 실내 조명, 실제 환경"
+    },
+    {
+      "frame_id": "FRAME_00043",
+      "frame_index": 4,
+      "timestamp_label": "40초 부근",
+      "visible_text": ["Tu qué piensas?", "What do you think?"],
+      "objects": ["사람", "카메라 삼각대", "부스", "의자"],
+      "brands_logos": ["A10", "코리아 씨푸드쇼"],
+      "scene": "전시회 또는 컨벤션 센터",
+      "actions": ["인터뷰 진행", "대답 준비"],
+      "visual_style": "밝은 실내 조명, 실제 환경"
+    },
+    {
+      "frame_id": "FRAME_00044",
+      "frame_index": 5,
+      "timestamp_label": "40.767초 부근",
+      "visible_text": ["sígueme", "and follow me", "to find out", "when the full video comes out"],
+      "objects": ["사람", "카메라 삼각대", "부스", "의자"],
+      "brands_logos": ["A10", "코리아 씨푸드쇼"],
+      "scene": "전시회 또는 컨벤션 센터",
+      "actions": ["인터뷰 진행", "대답 준비"],
+      "visual_style": "밝은 실내 조명, 실제 환경"
+    }
+  ],
+  "video_visual_summary": "이 영상은 실내 인터뷰 현장을 보여주며, 인터뷰 대상자가 카메라를 향해 대답하는 모습을 담고 있습니다. 또한 전시회나 컨벤션 센터에서 음식을 클로즈업하여 보여주고, 인터뷰어가 질문하는 장면도 포함되어 있습니다.",
+  "uncertainties": []
+}

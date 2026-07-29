@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["COEX"],
+      "objects": ["crab tanks", "pipes", "seafood", "brick wall"],
+      "brands_logos": ["COEX"],
+      "scene": "a seafood market with multiple tanks of crabs and other sea creatures.",
+      "actions": ["crabs are in the tanks"],
+      "visual_style": "realistic and colorful"
+    }
+  ],
+  "video_visual_summary": "The video showcases a bustling seafood market at COEX, highlighting various tanks filled with crabs and other marine life, all under a rustic brick ceiling.",
+  "uncertainties": []
+}

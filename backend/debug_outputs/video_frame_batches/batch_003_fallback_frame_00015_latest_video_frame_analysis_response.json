@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "11.767",
+      "visible_text": ["Noryangjin Market", "Noryangjin", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["people", "fish tank with seafood", "seafood on display", "store sign", "phone in hand", "floor of market"],
+      "brands_logos": ["Noryangjin Market", "대박수산"],
+      "scene": "A lively scene inside a bustling seafood market where people are interacting and shopping.",
+      "actions": ["standing and talking", "holding phone", "displaying seafood for sale"],
+      "visual_style": "Natural lighting with a warm ambiance typical of a local market."
+    }
+  ],
+  "video_visual_summary": "The video showcases a vibrant visit to Noryangjin Market, highlighting interactions among shoppers and vendors, and the variety of fresh seafood available.",
+  "uncertainties": []
+}

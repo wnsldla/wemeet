@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "18초",
+      "visible_text": ["espectador", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["사람", "가방", "간판", "현수막"],
+      "brands_logos": ["COEX", "Korea Seafood Show 2026"],
+      "scene": "현대적인 건물 내부, COEX 로고가 있는 곳에서 촬영된 모습.",
+      "actions": ["사람이 팔을 벌리고 있음"],
+      "visual_style": "밝고 화려한 조명, 선명한 색감"
+    }
+  ],
+  "video_visual_summary": "이 영상은 현대적인 건물 내부에서 촬영되었으며, 'COEX'와 'Korea Seafood Show 2026'이라는 간판이 보입니다. 한 여성이 VIP 관람객으로서 두 가지 놀라운 요리를 맛볼 기회를 얻었다는 내용의 자막이 포함되어 있습니다.",
+  "uncertainties": []
+}

@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["Sam Kim", "샘킴", "chef Sam Kim from Netflix's Culinary Class Wars"],
+      "objects": ["chef Sam Kim", "a wooden cutting board", "a metal bowl", "a glass container with a spoon in it", "a bottle of oil", "a white cloth", "a camera on a tripod"],
+      "brands_logos": ["Netflix"],
+      "scene": "a kitchen setting where Chef Sam Kim is presenting or demonstrating something.",
+      "actions": ["Chef Sam Kim is speaking and gesturing with his hands.", "The camera is recording the demonstration."],
+      "visual_style": "The video has a professional look with good lighting and clear focus on the chef."
+    }
+  ],
+  "video_visual_summary": "The video features Chef Sam Kim from Netflix's Culinary Class Wars, presenting or demonstrating in a well-lit kitchen environment.",
+  "uncertainties": []
+}

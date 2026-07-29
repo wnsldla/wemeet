@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "00:00:00",
+      "visible_text": ["Comenta", "RECETA"],
+      "objects": [],
+      "brands_logos": [],
+      "scene": "The video opens with a dark background featuring large, bold, golden letters spelling 'RECETA'.",
+      "actions": [],
+      "visual_style": "The text is prominently displayed in a shiny, metallic font, creating a striking visual effect against the dark backdrop."
+    }
+  ],
+  "video_visual_summary": "The video begins with a bold introduction of the word 'RECETA' in large, shiny, golden letters on a dark background, setting a dramatic tone for the presentation of recipes.",
+  "uncertainties": []
+}

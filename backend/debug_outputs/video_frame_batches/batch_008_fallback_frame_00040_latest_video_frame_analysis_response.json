@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "36.367",
+      "visible_text": ["para"],
+      "objects": ["camera tripod", "camera", "person holding camera", "person standing", "table with purple cloth", "chairs", "white booth with blue sign", "lighting fixtures on ceiling"],
+      "brands_logos": ["A10", "코리아 26 씨푸드쇼"],
+      "scene": "An indoor event or exhibition space with a blue and white booth in the background.",
+      "actions": ["interviewing someone", "standing and talking"],
+      "visual_style": "Natural lighting with a focus on the interview setup."
+    }
+  ],
+  "video_visual_summary": "The video features an interview setup at an indoor event, with a person being interviewed in front of a blue and white booth labeled 'A10' and '코리아 26 씨푸드쇼'. The interviewer is using a professional camera setup, and the interviewee stands confidently while speaking.",
+  "uncertainties": []
+}

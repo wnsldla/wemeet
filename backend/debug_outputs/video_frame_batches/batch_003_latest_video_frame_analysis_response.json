@@ -1,0 +1,56 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "8.033초 부근",
+      "visible_text": ["termine", "and I ended up tasting his dishes exclusively!"],
+      "objects": ["사람", "접시", "포크", "나이프", "음식"],
+      "brands_logos": ["불확실"],
+      "scene": "전시회 또는 컨벤션 센터 내부",
+      "actions": ["먹기", "포크를 들고 있음", "나이프를 들고 있음"],
+      "visual_style": "자연스러운 조명, 실내 환경"
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "8.867초 부근",
+      "visible_text": ["platos", "and I ended up tasting his dishes exclusively!"],
+      "objects": ["사람들", "가방", "상자", "간판"],
+      "brands_logos": ["불확실"],
+      "scene": "대형 슈퍼마켓 내부",
+      "actions": ["서 있음", "대화", "손짓하기"],
+      "visual_style": "밝은 조명, 실내 환경"
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "10.267초 부근",
+      "visible_text": ["mercado", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["사람들", "간판", "바닥", "천장 조명"],
+      "brands_logos": ["Noryangjin Market"],
+      "scene": "노량진 시장 내부",
+      "actions": ["서 있음", "사진 찍기"],
+      "visual_style": "밝은 조명, 실내 환경"
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "11.067초 부근",
+      "visible_text": ["Noryangjin", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["사람들", "해산물 진열대", "간판", "휴대전화"],
+      "brands_logos": ["Noryangjin Market"],
+      "scene": "노량진 시장의 해산물 상점",
+      "actions": ["대화", "손짓하기", "보기"],
+      "visual_style": "밝은 조명, 실내 환경"
+    },
+    {
+      "frame_index": 5,
+      "timestamp_label": "11.767초 부근",
+      "visible_text": ["Noryangjin", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["휴대전화", "손", "신발", "바닥"],
+      "brands_logos": ["불확실"],
+      "scene": "노량진 시장 내부 바닥",
+      "actions": ["들고 있음", "서 있음"],
+      "visual_style": "자연스러운 조명, 실내 환경"
+    }
+  ],
+  "video_visual_summary": "이 영상은 전시회에서의 식사 경험, 대형 슈퍼마켓에서의 그룹 모임, 그리고 노량진 시장에서의 재료 구매 활동을 보여줍니다. 다양한 장소와 활동이 연속적으로 나타나며, 사람들이 함께 모여 음식을 준비하거나 구매하는 모습을 담고 있습니다.",
+  "uncertainties": []
+}

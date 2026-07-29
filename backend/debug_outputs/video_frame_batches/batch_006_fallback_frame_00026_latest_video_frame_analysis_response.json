@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "21.2s",
+      "visible_text": ["de", "first, low-temperature abalone with seaweed sauce"],
+      "objects": ["chef's uniform", "black gloves", "bowl of abalone", "wooden cutting board", "knife", "blender", "bottle of oil", "red measuring cup", "tablecloth"],
+      "brands_logos": [],
+      "scene": "a professional kitchen setting",
+      "actions": ["pouring liquid into a bowl", "preparing food"],
+      "visual_style": "realistic and detailed, with a focus on culinary activities"
+    }
+  ],
+  "video_visual_summary": "The video showcases a chef in a professional kitchen meticulously preparing a dish involving abalone and seaweed sauce, emphasizing the careful and precise nature of the culinary process.",
+  "uncertainties": []
+}

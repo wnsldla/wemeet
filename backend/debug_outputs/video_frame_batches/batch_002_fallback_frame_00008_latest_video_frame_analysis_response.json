@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "5.467",
+      "visible_text": ["chef", "Sam Kim from Netflix's Culinary Class Wars", "뜨라또리아 샘킴 , 오스테리아 샘킴 오너 셰프"],
+      "objects": ["a man in a white chef's coat"],
+      "brands_logos": ["Netflix"],
+      "scene": "a promotional image for Chef Sam Kim from the show 'Culinary Class Wars' on Netflix.",
+      "actions": ["posing with arms crossed"],
+      "visual_style": "The background is dark and textured with a mix of black and grey tones, and there are small red sparks around the edges."
+    }
+  ],
+  "video_visual_summary": "The video features a promotional image for Chef Sam Kim from Netflix's 'Culinary Class Wars'. The image has a dark, textured background with black and grey tones and small red sparks, highlighting the chef in a white coat with his arms crossed.",
+  "uncertainties": []
+}

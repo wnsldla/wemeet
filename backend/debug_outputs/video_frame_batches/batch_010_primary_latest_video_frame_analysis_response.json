@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": [],
+      "objects": [],
+      "brands_logos": [],
+      "scene": "",
+      "actions": [],
+      "visual_style": ""
+    }
+  ],
+  "video_visual_summary": "",
+  "uncertainties": []
+}

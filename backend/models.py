@@ -17,6 +17,8 @@ class Campaign(Base):
     name: Mapped[str] = mapped_column(String(200))
     brand_name: Mapped[str] = mapped_column(String(200))
     product_name: Mapped[str] = mapped_column(String(200))
+    creator_native_language: Mapped[str] = mapped_column(String(100), default="")
+    official_event_name: Mapped[str] = mapped_column(String(250), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     guideline_items: Mapped[list["GuidelineItem"]] = relationship(

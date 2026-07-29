@@ -17,6 +17,39 @@ def create_campaign(client):
     return response.json()["id"]
 
 
+def test_campaign_optional_evaluation_metadata_can_be_saved_and_updated(client):
+    created = client.post(
+        "/campaigns",
+        json={
+            "name": "시장 방문 캠페인",
+            "brand_name": "테스트 브랜드",
+            "product_name": "바디워시",
+            "creator_native_language": "스페인어",
+            "official_event_name": "Noryangjin Global Seafood Festival 2026",
+        },
+    )
+
+    assert created.status_code == 201
+    campaign = created.json()
+    assert campaign["creator_native_language"] == "스페인어"
+    assert campaign["official_event_name"] == "Noryangjin Global Seafood Festival 2026"
+
+    updated = client.put(
+        f"/campaigns/{campaign['id']}",
+        json={
+            "name": campaign["name"],
+            "brand_name": campaign["brand_name"],
+            "product_name": campaign["product_name"],
+            "creator_native_language": "영어",
+            "official_event_name": "",
+        },
+    )
+
+    assert updated.status_code == 200
+    assert updated.json()["creator_native_language"] == "영어"
+    assert updated.json()["official_event_name"] == ""
+
+
 def test_guideline_source_is_saved_per_campaign(client):
     campaign_id = create_campaign(client)
 

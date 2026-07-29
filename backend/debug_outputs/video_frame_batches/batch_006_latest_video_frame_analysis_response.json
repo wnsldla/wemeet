@@ -1,0 +1,46 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "21.2초 부근",
+      "visible_text": ["de", "first, low-temperature abalone with seaweed sauce"],
+      "objects": ["요리사", "검은색 장갑", "조리 도구", "식용유 병", "간장 병", "큰 금속 그릇", "나무 도마", "칼"],
+      "brands_logos": ["샘표", "대림"],
+      "scene": "주방 환경, 어두운 배경, 전문적인 요리 환경",
+      "actions": ["요리사가 재료를 준비하고 있음"],
+      "visual_style": "밝은 조명, 선명한 색상, 깔끔한 구성"
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "21.767초 부근",
+      "visible_text": ["algas", "first, low-temperature abalone with seaweed sauce"],
+      "objects": ["접시 위의 음식"],
+      "brands_logos": [],
+      "scene": "음식 접시가 놓인 테이블",
+      "actions": ["음식이 접시에 담겨 있음"],
+      "visual_style": "클로즈업 샷, 음식의 질감과 색상에 초점 맞춤"
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "23.767초 부근",
+      "visible_text": ["and second, flounder with a creamy oyster and lemon sauce"],
+      "objects": ["요리사", "검은색 장갑", "조리 도구", "가스 버너 위 프라이팬", "녹색 냄비"],
+      "brands_logos": [],
+      "scene": "전문적인 주방 환경, 어두운 배경에 흰색 로고가 있는 벽",
+      "actions": ["요리사가 프라이팬에서 음식을 조리하고 있음"],
+      "visual_style": "밝은 조명, 선명한 색상, 깔끔한 구성"
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "24.667초 부근",
+      "visible_text": ["lenguado", "and second, flounder with a creamy oyster and lemon sauce"],
+      "objects": ["요리사", "검은색 장갑", "투명한 유리 그릇", "흰색 접시들", "다른 사람"],
+      "brands_logos": [],
+      "scene": "전문적인 주방 환경, 어두운 배경에 흰색 한글 로고가 있는 벽",
+      "actions": ["요리사가 음식을 서빙하고 있음"],
+      "visual_style": "밝은 조명, 선명한 색상, 깔끔한 구성"
+    }
+  ],
+  "video_visual_summary": "이 영상은 전문 요리사가 저온 전복 요리를 준비하고 서빙하는 과정을 보여줍니다. 요리사는 흰색 유니폼과 검은색 장갑을 착용하고 있으며, 다양한 조리 도구와 재료가 사용됩니다. 영상에서는 두 가지 요리가 소개되며, 첫 번째는 다시마 소스를 곁들인 저온 전복이고 두 번째는 크림 굴과 레몬 소스를 곁들인 가자미입니다. 배경에는 어두운 색상의 벽과 흰색 한글 로고가 보입니다.",
+  "uncertainties": []
+}

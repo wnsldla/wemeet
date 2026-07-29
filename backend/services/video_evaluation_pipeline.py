@@ -3,6 +3,7 @@ import io
 import json
 import os
 import random
+import re
 import time
 from pathlib import Path
 from urllib.parse import quote
@@ -21,6 +22,7 @@ REPAIRED_EVALUATION_RESPONSE_PATH = (
     DEBUG_OUTPUT_DIR / "latest_video_evaluation_repair_response.json"
 )
 ALLOWED_STATUSES = {"PASS", "FAIL", "HUMAN_REVIEW"}
+AUTO_FRAME_ANALYSIS_MARKER = "[AUTO_FRAME_ANALYSIS]"
 EVALUATION_RESPONSE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -68,13 +70,35 @@ def build_guideline_payload(guideline_items: list) -> list[dict]:
     return guideline_items_to_json(guideline_items)
 
 
+def split_visual_timeline(value: str | None) -> tuple[str, dict | None]:
+    """Separate operator-entered evidence from the automatic timeline JSON."""
+    text = (value or "").strip()
+    if AUTO_FRAME_ANALYSIS_MARKER not in text:
+        return text, None
+    manual_text, automatic_text = text.split(AUTO_FRAME_ANALYSIS_MARKER, 1)
+    try:
+        timeline = json.loads(automatic_text.strip())
+    except (json.JSONDecodeError, TypeError):
+        timeline = None
+    return manual_text.strip(), timeline if isinstance(timeline, dict) else None
+
+
 def build_video_evidence(video, campaign) -> dict:
+    manual_objects, visual_timeline = split_visual_timeline(
+        video.detected_objects_text
+    )
     return {
         "campaign": {
             "id": campaign.id,
             "name": campaign.name,
             "brand_name": campaign.brand_name,
             "product_name": campaign.product_name,
+            "creator_native_language": getattr(
+                campaign, "creator_native_language", ""
+            )
+            or "",
+            "official_event_name": getattr(campaign, "official_event_name", "")
+            or "",
         },
         "video": {
             "id": video.id,
@@ -86,9 +110,280 @@ def build_video_evidence(video, campaign) -> dict:
             "caption_text": video.caption_text,
             "transcript_text": video.transcript_text,
             "ocr_text": video.ocr_text,
-            "detected_objects_text": video.detected_objects_text,
+            "detected_objects_text": manual_objects,
+            "visual_timeline": visual_timeline,
         },
     }
+
+
+def _item_rule_text(item) -> str:
+    return " ".join(
+        str(getattr(item, field, "") or "")
+        for field in (
+            "guideline_type",
+            "group",
+            "original_clause",
+            "requirement_text",
+            "pass_condition",
+            "fail_condition",
+        )
+    ).casefold()
+
+
+def _successful_timeline_frames(video) -> list[dict]:
+    _manual_objects, timeline = split_visual_timeline(
+        getattr(video, "detected_objects_text", "")
+    )
+    if not timeline:
+        return []
+    frames = timeline.get("frames")
+    if not isinstance(frames, list):
+        return []
+    return [
+        frame
+        for frame in frames
+        if isinstance(frame, dict)
+        and str(frame.get("analysis_status", "success")).casefold()
+        not in {"failed", "missing"}
+    ]
+
+
+def _string_values(value) -> list[str]:
+    if isinstance(value, str):
+        return [value.strip()] if value.strip() else []
+    if isinstance(value, list):
+        return [
+            str(entry).strip()
+            for entry in value
+            if str(entry).strip()
+        ]
+    return []
+
+
+def _frame_search_text(frame: dict) -> str:
+    values: list[str] = []
+    for field in (
+        "scene",
+        "visible_text",
+        "objects",
+        "brands_logos",
+        "actions",
+    ):
+        values.extend(_string_values(frame.get(field)))
+    return " ".join(values).casefold()
+
+
+def _timestamp_label(frame: dict) -> str:
+    existing = str(frame.get("timestamp_label", "") or "").strip()
+    if existing:
+        parts = existing.split(":")
+        if len(parts) >= 2:
+            try:
+                minutes = int(parts[-2])
+                seconds = int(float(parts[-1]))
+                return f"{minutes:02d}:{seconds:02d}"
+            except ValueError:
+                pass
+    try:
+        timestamp = max(0.0, float(frame.get("timestamp_seconds", 0)))
+    except (TypeError, ValueError):
+        timestamp = 0.0
+    return f"{int(timestamp // 60):02d}:{int(timestamp % 60):02d}"
+
+
+def _passing_outcome(
+    item,
+    evidence_text: str,
+    previous: EvaluationOutcome,
+) -> EvaluationOutcome:
+    return EvaluationOutcome(
+        status="PASS",
+        is_approved=True,
+        score_awarded=float(item.score_weight),
+        evidence_text=evidence_text,
+        rejection_reason_code=None,
+        needs_human_review=False,
+        confidence=max(float(previous.confidence), 0.9),
+    )
+
+
+def _rule_allows_voice_or_subtitles(rule_text: str) -> bool:
+    has_voice = any(
+        term in rule_text
+        for term in ("음성", "보이스오버", "나레이션", "voiceover", "voice over")
+    )
+    has_subtitles = any(
+        term in rule_text
+        for term in ("자막", "온스크린 텍스트", "subtitle", "on-screen text")
+    )
+    has_or = bool(
+        re.search(r"(?:또는|혹은|택\s*1|either|\bor\b|and/or)", rule_text)
+    )
+    return has_voice and has_subtitles and has_or
+
+
+def _outcome_affirms_subtitles(outcome: EvaluationOutcome) -> bool:
+    evidence = outcome.evidence_text.casefold()
+    if not any(term in evidence for term in ("자막", "subtitle", "온스크린 텍스트")):
+        return False
+    subtitle_absence = (
+        "자막이 없",
+        "자막 없음",
+        "자막 미확인",
+        "자막을 확인할 수 없",
+        "자막이 확인되지",
+        "자막이 보이지 않",
+        "no subtitle",
+        "subtitle is missing",
+        "subtitles are missing",
+        "subtitle not visible",
+    )
+    if any(term in evidence for term in subtitle_absence):
+        return False
+    return any(
+        term in evidence
+        for term in (
+            "확인",
+            "포함",
+            "표시",
+            "보임",
+            "제공",
+            "설명",
+            "전달",
+            "충족",
+            "부합",
+            "만족",
+            "해석",
+            "visible",
+            "present",
+            "shown",
+        )
+    )
+
+
+def _subtitle_pass_evidence(frames: list[dict]) -> str | None:
+    matching: list[tuple[str, list[str]]] = []
+    seen_timestamps: set[str] = set()
+    for frame in frames:
+        visible_text = _string_values(frame.get("visible_text"))
+        timestamp = _timestamp_label(frame)
+        if visible_text and timestamp not in seen_timestamps:
+            matching.append((timestamp, visible_text))
+            seen_timestamps.add(timestamp)
+    if not matching:
+        return None
+    examples = []
+    for timestamp, texts in matching[:2]:
+        excerpt = " / ".join(texts)[:120]
+        examples.append(f"{timestamp} 화면 자막 '{excerpt}'")
+    return (
+        f"{', '.join(examples)}이 확인됩니다. 이 항목은 음성 또는 자막 중 하나면 "
+        "충족되므로, 확인된 자막을 근거로 통과합니다."
+    )
+
+
+def _external_entrance_pass_evidence(
+    item,
+    frames: list[dict],
+) -> str | None:
+    rule_text = _item_rule_text(item)
+    requires_external_entrance = (
+        ("외부" in rule_text and "입구" in rule_text)
+        or "exterior entrance" in rule_text
+        or "outside entrance" in rule_text
+    )
+    if not requires_external_entrance:
+        return None
+
+    outdoor_terms = ("outdoor", "outside", "exterior", "외부", "야외")
+    structure_terms = (
+        "entrance",
+        "building",
+        "market",
+        "storefront",
+        "입구",
+        "건물",
+        "시장",
+        "외관",
+        "간판",
+    )
+    for frame in frames:
+        frame_text = _frame_search_text(frame)
+        if (
+            any(term in frame_text for term in outdoor_terms)
+            and any(term in frame_text for term in structure_terms)
+        ):
+            scene = " / ".join(_string_values(frame.get("scene")))[:180]
+            detail = f" ({scene})" if scene else ""
+            return (
+                f"{_timestamp_label(frame)}에 야외의 건물·시장 외관 또는 입구가 "
+                f"직접 확인됩니다{detail}. 요구된 외부 입구 장면을 충족합니다."
+            )
+    return None
+
+
+def _is_face_blur_rule(item) -> bool:
+    rule_text = _item_rule_text(item)
+    has_person = any(
+        term in rule_text
+        for term in (
+            "얼굴",
+            "인물",
+            "사람",
+            "제3자",
+            "일반인",
+            "face",
+            "portrait",
+            "person",
+            "third-party",
+        )
+    )
+    has_blur = any(
+        term in rule_text
+        for term in ("블러", "모자이크", "가림", "blur", "mosaic", "obscur")
+    )
+    return has_person and has_blur
+
+
+def apply_evidence_consistency_guards(
+    guideline_items: list,
+    outcomes: list[EvaluationOutcome],
+    video,
+) -> list[EvaluationOutcome]:
+    """Correct outcome/evidence contradictions using timestamped server evidence."""
+    frames = _successful_timeline_frames(video)
+    guarded: list[EvaluationOutcome] = []
+    for item, outcome in zip(guideline_items, outcomes, strict=True):
+        current = outcome
+        rule_text = _item_rule_text(item)
+        if (
+            str(getattr(item, "guideline_type", "")).casefold() == "do"
+            and current.status != "PASS"
+        ):
+            if (
+                _rule_allows_voice_or_subtitles(rule_text)
+                and _outcome_affirms_subtitles(current)
+            ):
+                evidence = _subtitle_pass_evidence(frames)
+                if evidence:
+                    current = _passing_outcome(item, evidence, current)
+            if current.status != "PASS":
+                evidence = _external_entrance_pass_evidence(item, frames)
+                if evidence:
+                    current = _passing_outcome(item, evidence, current)
+
+        if current.status == "FAIL" and _is_face_blur_rule(item):
+            current = EvaluationOutcome(
+                status=current.status,
+                is_approved=current.is_approved,
+                score_awarded=current.score_awarded,
+                evidence_text=current.evidence_text,
+                rejection_reason_code="PORTRAIT_RIGHTS_ISSUE",
+                needs_human_review=current.needs_human_review,
+                confidence=current.confidence,
+            )
+        guarded.append(current)
+    return guarded
 
 
 def build_evaluation_messages(
@@ -345,11 +640,7 @@ def _build_evaluation_request_body(
 
 
 def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
-    """Delay before retrying a rate-limited (429) CLOVA request.
-
-    Honors the ``Retry-After`` header when CLOVA provides it, otherwise falls
-    back to capped exponential backoff with jitter.
-    """
+    """Delay before retrying a rate-limited (429) CLOVA request."""
     max_delay = float(os.getenv("CLOVA_RATE_LIMIT_MAX_DELAY", "30"))
     header = response.headers.get("Retry-After", "").strip()
     if header:
@@ -366,7 +657,9 @@ def _retry_after_seconds(response: httpx.Response, attempt: int) -> float:
             if retry_at is not None:
                 if retry_at.tzinfo is None:
                     retry_at = retry_at.replace(tzinfo=timezone.utc)
-                delta = (retry_at - datetime.now(timezone.utc)).total_seconds()
+                delta = (
+                    retry_at - datetime.now(timezone.utc)
+                ).total_seconds()
                 return max(0.0, min(delta, max_delay))
 
     base_delay = float(os.getenv("CLOVA_RATE_LIMIT_BASE_DELAY", "2"))
@@ -395,8 +688,13 @@ def _request_clova_content(
         payload = response.json()
     except httpx.HTTPStatusError as exc:
         max_retries = int(os.getenv("CLOVA_RATE_LIMIT_MAX_RETRIES", "5"))
-        if exc.response.status_code == 429 and _rate_limit_attempt < max_retries:
-            time.sleep(_retry_after_seconds(exc.response, _rate_limit_attempt))
+        if (
+            exc.response.status_code == 429
+            and _rate_limit_attempt < max_retries
+        ):
+            time.sleep(
+                _retry_after_seconds(exc.response, _rate_limit_attempt)
+            )
             return _request_clova_content(
                 base_url,
                 model,
@@ -618,4 +916,9 @@ def run_video_evaluation(
             evaluate_item(item, video, campaign)
             for item in guideline_items
         ]
+    outcomes = apply_evidence_consistency_guards(
+        guideline_items,
+        outcomes,
+        video,
+    )
     return list(zip(guideline_items, outcomes, strict=True))

@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "6.533",
+      "visible_text": ["Sam Kim", "샘킴", "Guerra", "chef Sam Kim from Netflix's Culinary Class Wars"],
+      "objects": ["microphone", "camera tripod", "bowl", "container", "spoon", "salt shaker", "bottles", "napkin roll"],
+      "brands_logos": ["Netflix"],
+      "scene": "a cooking demonstration or interview setting with a dark background and various kitchen items on the table.",
+      "actions": ["gesturing with hands", "speaking into microphone"],
+      "visual_style": "bright lighting, clear focus on the subject, and a professional setup for recording."
+    }
+  ],
+  "video_visual_summary": "The video features Chef Sam Kim from Netflix's Culinary Class Wars, who is speaking and gesturing in front of a dark background with various kitchen items on the table.",
+  "uncertainties": []
+}

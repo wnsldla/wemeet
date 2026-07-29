@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "16.567",
+      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["crabs in tanks", "scale", "ice box", "plastic bags"],
+      "brands_logos": ["COEX"],
+      "scene": "a seafood market with multiple tanks of crabs and a scale for weighing them.",
+      "actions": ["crabs are displayed in tanks", "scale is on a blue shelf"],
+      "visual_style": "bright lighting illuminates the crabs and equipment"
+    }
+  ],
+  "video_visual_summary": "The video showcases a bustling seafood market with various types of crabs displayed in tanks and a scale for weighing them, highlighting the vibrant atmosphere of the Seafood Fair at COEX.",
+  "uncertainties": []
+}

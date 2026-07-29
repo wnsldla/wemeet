@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "33.333",
+      "visible_text": ["como", "if you want me to send you the full step-by-step privately"],
+      "objects": ["a man in a white chef's uniform holding two plates of food", "a black table", "a black chair", "a black speaker on the wall", "a blue and white sign with Korean text"],
+      "brands_logos": ["불확실"],
+      "scene": "a man in a white chef's uniform standing in front of a dark background with a blue and white sign that reads '2026 코리아 씨푸드'. He is holding two plates of food.",
+      "actions": ["a man holding two plates of food", "a man standing in front of a table"],
+      "visual_style": "a well-lit indoor setting with a dark background and a focus on the man and his plates of food."
+    }
+  ],
+  "video_visual_summary": "The video features a man in a white chef's uniform presenting two plates of food in a well-lit indoor setting with a dark background. The text on the screen suggests he may offer a private, detailed tutorial on how to prepare the dishes.",
+  "uncertainties": []
+}

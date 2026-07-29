@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
@@ -73,8 +74,17 @@ def delete_campaign(campaign_id: int, db: Session = Depends(get_db)):
     for stored_path in stored_paths:
         path = Path(stored_path)
         candidate = path.resolve() if path.is_absolute() else (BACKEND_DIR / path).resolve()
-        for frame_path in candidate.parent.glob(f"{candidate.stem}_frame_*"):
-            frame_path.unlink(missing_ok=True)
+        artifact_paths = list(
+            candidate.parent.glob(f"{candidate.stem}_frame_*")
+        )
+        artifact_paths.append(
+            candidate.parent / f"{candidate.stem}_timeline_frames"
+        )
+        for artifact_path in dict.fromkeys(artifact_paths):
+            if artifact_path.is_dir():
+                shutil.rmtree(artifact_path, ignore_errors=True)
+            else:
+                artifact_path.unlink(missing_ok=True)
         candidate.unlink(missing_ok=True)
 
     return Response(status_code=status.HTTP_204_NO_CONTENT)

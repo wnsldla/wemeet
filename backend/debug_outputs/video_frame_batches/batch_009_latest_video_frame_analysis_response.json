@@ -1,0 +1,46 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "37.5초 부근",
+      "visible_text": ["coreano"],
+      "objects": ["사람들", "카메라", "목걸이"],
+      "brands_logos": [],
+      "scene": "실내 인터뷰 장면",
+      "actions": ["인터뷰 진행 중", "카메라 조작"],
+      "visual_style": "자연스러운 조명, 실제 환경"
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "38.6초 부근",
+      "visible_text": ["esta", "and they asked me whether this kind of food would be successful in my country"],
+      "objects": ["접시 위의 음식"],
+      "brands_logos": [],
+      "scene": "음식 접시의 클로즈업",
+      "actions": ["음식이 담긴 접시를 보여줌"],
+      "visual_style": "밝은 조명, 음식의 질감 강조"
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "40초 부근",
+      "visible_text": ["Tu que piensas?", "What do you think?"],
+      "objects": ["카메라 삼각대", "검은색 의자", "보라색 천으로 덮인 테이블"],
+      "brands_logos": ["A10", "코리아 씨푸드쇼"],
+      "scene": "전시회 또는 컨벤션 홀 내부",
+      "actions": ["인터뷰 진행 중", "카메라 조작"],
+      "visual_style": "실제 환경, 자연스러운 조명"
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "40.767초 부근",
+      "visible_text": ["sígueme", "and follow me to find out when the full video comes out"],
+      "objects": ["카메라 삼각대", "검은색 의자", "보라색 천으로 덮인 테이블"],
+      "brands_logos": ["A10", "코리아 씨푸드쇼"],
+      "scene": "전시회 또는 컨벤션 홀 내부",
+      "actions": ["인터뷰 진행 중", "카메라 조작"],
+      "visual_style": "실제 환경, 자연스러운 조명"
+    }
+  ],
+  "video_visual_summary": "이 영상은 실내 인터뷰 장면을 보여주며, 카메라로 촬영되고 있습니다. 인터뷰 대상자는 한국 유튜브 채널에 대해 이야기하고 있으며, 전시회나 컨벤션 홀 내부에서 촬영되고 있습니다. 또한, 음식 접시의 클로즈업 장면이 포함되어 있어 해당 음식이 인터뷰 주제일 가능성을 시사합니다.",
+  "uncertainties": []
+}

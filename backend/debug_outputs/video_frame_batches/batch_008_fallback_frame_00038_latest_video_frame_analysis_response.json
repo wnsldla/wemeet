@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "34",
+      "visible_text": ["aI"], // 화면 하단에 노란색으로 표시된 텍스트
+      "objects": ["접시", "사람"],
+      "brands_logos": [],
+      "scene": "요리사가 음식을 들고 있는 모습",
+      "actions": ["들고 있음"],
+      "visual_style": "자연스러운 조명"
+    }
+  ],
+  "video_visual_summary": "이 영상에는 요리사가 두 개의 접시를 들고 있는 모습이 담겨 있으며, 화면 하단에는 'aI'라는 텍스트가 노란색으로 표시되어 있습니다.",
+  "uncertainties": []
+}

@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["I was invited to spend an entire day with"],
+      "objects": ["사람들", "카메라", "조리복", "가방", "신발", "바닥", "천장 조명"],
+      "brands_logos": ["불확실"],
+      "scene": "실내 공간에서 사람들이 모여 있는 모습",
+      "actions": ["서 있음", "대화", "사진 촬영"],
+      "visual_style": "자연스러운 일상 촬영"
+    }
+  ],
+  "video_visual_summary": "이 영상은 실내 공간에서 여러 사람들이 모여 있는 모습을 보여줍니다. 흰색 조리복을 입은 남성이 여성들과 대화를 나누고 있으며, 배경에는 다양한 물건들이 쌓여 있습니다. 천장에 달린 조명과 바닥의 질감이 눈에 띕니다.",
+  "uncertainties": []
+}

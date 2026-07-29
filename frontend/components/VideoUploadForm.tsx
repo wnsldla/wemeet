@@ -8,10 +8,6 @@ import { fetchJson } from "@/lib/api";
 import type { FullResult, Video } from "@/lib/types";
 
 
-const FRAME_RATIOS = [0.05, 0.25, 0.5, 0.75, 0.95];
-// Cap the longer side so portrait videos don't produce over-tall frames that
-// CLOVA rejects with "Invalid image size".
-const MAX_FRAME_DIMENSION = 1280;
 // Space CLOVA requests out between videos so a large batch doesn't burst past
 // the rate limit (HTTP 429). The backend still retries, this just smooths it.
 const BETWEEN_VIDEO_DELAY_MS = 2000;
@@ -42,7 +38,7 @@ type UploadItem = {
 
 function waitForMediaEvent(
   video: HTMLVideoElement,
-  eventName: "loadedmetadata" | "seeked",
+  eventName: "loadedmetadata",
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     function cleanup() {
@@ -63,67 +59,21 @@ function waitForMediaEvent(
 }
 
 
-function canvasToJpeg(canvas: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        if (blob) resolve(blob);
-        else reject(new Error("대표 프레임 이미지를 만들지 못했습니다."));
-      },
-      "image/jpeg",
-      0.82,
-    );
-  });
-}
-
-
-async function extractVideoFrames(file: File): Promise<{
-  durationSeconds: number | null;
-  frames: File[];
-}> {
+async function readVideoDuration(file: File): Promise<number | null> {
   const objectUrl = URL.createObjectURL(file);
   const video = document.createElement("video");
-  video.preload = "auto";
+  video.preload = "metadata";
   video.muted = true;
   video.playsInline = true;
   video.src = objectUrl;
 
   try {
     await waitForMediaEvent(video, "loadedmetadata");
-    const durationSeconds =
+    return (
       Number.isFinite(video.duration) && video.duration > 0
         ? video.duration
-        : null;
-    if (!durationSeconds || !video.videoWidth || !video.videoHeight) {
-      return { durationSeconds, frames: [] };
-    }
-
-    const scale = Math.min(1, MAX_FRAME_DIMENSION / Math.max(video.videoWidth, video.videoHeight));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("대표 프레임을 그릴 수 없습니다.");
-
-    const frames: File[] = [];
-    for (const [index, ratio] of FRAME_RATIOS.entries()) {
-      const targetTime = Math.min(
-        Math.max(durationSeconds * ratio, 0),
-        Math.max(durationSeconds - 0.05, 0),
-      );
-      if (Math.abs(video.currentTime - targetTime) > 0.01) {
-        video.currentTime = targetTime;
-        await waitForMediaEvent(video, "seeked");
-      }
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const blob = await canvasToJpeg(canvas);
-      frames.push(
-        new File([blob], `frame_${String(index + 1).padStart(2, "0")}.jpg`, {
-          type: "image/jpeg",
-        }),
-      );
-    }
-    return { durationSeconds, frames };
+        : null
+    );
   } finally {
     video.removeAttribute("src");
     video.load();
@@ -145,14 +95,13 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
   }
 
   async function processFile(file: File, key: string) {
-    updateItem(key, { stage: "uploading", message: "MP4와 대표 프레임을 업로드하는 중…" });
+    updateItem(key, { stage: "uploading", message: "MP4를 업로드하는 중…" });
     const body = new FormData();
     body.append("file", file);
     try {
-      const extracted = await extractVideoFrames(file);
-      extracted.frames.forEach((frame) => body.append("frames", frame));
-      if (extracted.durationSeconds) {
-        body.append("duration_seconds", String(extracted.durationSeconds));
+      const detectedDuration = await readVideoDuration(file);
+      if (detectedDuration) {
+        body.append("duration_seconds", String(detectedDuration));
       }
       const video = await fetchJson<Video>(`/campaigns/${campaignId}/videos`, {
         method: "POST",
@@ -161,7 +110,7 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
       updateItem(key, {
         stage: "analyzing",
         videoId: video.id,
-        message: "MP4 · JSON · 프롬프트로 평가하는 중…",
+        message: "장면 프레임 추출 · 시각 분석 · 최종 평가 중…",
       });
       const result = await fetchJson<FullResult>(`/videos/${video.id}/analyze`, {
         method: "POST",
@@ -214,6 +163,7 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
       <form className="form-card" onSubmit={upload}>
         <div className="section-heading">
           <h2>MP4 업로드 · 평가</h2>
+          <p>서버가 장면 전환 지점과 일정 간격 프레임을 추출해 영상 전체를 평가합니다.</p>
         </div>
         <label className="file-drop">
           <input
@@ -225,7 +175,7 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
           />
           <span className="file-icon">↑</span>
           <strong>{files.length > 0 ? `${files.length}개 영상 선택됨` : "영상 파일을 선택하세요"}</strong>
-          <small>{files.length > 0 ? files.map((file) => file.name).join(", ") : "영상과 자동 추출 대표 프레임은 서버에 함께 저장됩니다."}</small>
+          <small>{files.length > 0 ? files.map((file) => file.name).join(", ") : "MP4를 올리면 FFmpeg가 전체 구간 프레임을 만들고 HCX-005가 5장씩 분석합니다."}</small>
         </label>
         {error && <p className="alert alert-error" role="alert">{error}</p>}
         <div className="form-actions">

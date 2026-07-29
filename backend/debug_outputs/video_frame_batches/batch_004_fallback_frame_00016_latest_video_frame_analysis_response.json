@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "12.8초",
+      "visible_text": ["Noryangjin Market", "ingredientes", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["people", "fish tanks", "boxes", "signs", "market stalls", "seafood", "scale", "baskets", "display cases"],
+      "brands_logos": ["불확실"],
+      "scene": "a bustling seafood market with various stalls and displays of fresh seafood.",
+      "actions": ["walking around", "picking up seafood", "displaying seafood"],
+      "visual_style": "bright and colorful, with a focus on the vibrant activity of the market."
+    }
+  ],
+  "video_visual_summary": "The video showcases the lively atmosphere of Noryangjin Market, highlighting the variety of seafood available and the process of selecting ingredients for cooking.",
+  "uncertainties": []
+}

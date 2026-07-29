@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "37.5s",
+      "visible_text": ["coreano", "At the end, I was interviewed for this Korean YouTube channel,"],
+      "objects": ["person in black coat", "person with camera", "interviewee"],
+      "brands_logos": [],
+      "scene": "Indoor setting with white walls and a blue sign in the background.",
+      "actions": ["recording an interview", "standing while being filmed"],
+      "visual_style": "Natural lighting with no filters or artistic effects."
+    }
+  ],
+  "video_visual_summary": "The video shows an interview setup where a person is being interviewed for a Korean YouTube channel, with natural indoor lighting and minimal background details.",
+  "uncertainties": []
+}

@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "23.767",
+      "visible_text": ["algas", "first, low-temperature abalone with seaweed sauce"],
+      "objects": ["a white plate", "a food item on the plate"],
+      "brands_logos": [],
+      "scene": "a close-up of a dish being served on a white plate",
+      "actions": [],
+      "visual_style": "the image is well-lit and focused on the food item"
+    }
+  ],
+  "video_visual_summary": "The video showcases a culinary dish featuring a white plate with a food item that includes abalone and seaweed sauce.",
+  "uncertainties": []
+}

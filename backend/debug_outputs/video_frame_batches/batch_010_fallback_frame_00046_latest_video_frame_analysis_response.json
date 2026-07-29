@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "00:00:44",
+      "visible_text": ["completo", "and follow me to find out when the full video comes out"],
+      "objects": ["people", "bag", "name tag", "red carpet", "blue wall with logos"],
+      "brands_logos": ["KOREA SEAFOOD SHOW", "한국수산무역협회", "aT 한국농수산식품유통공사", "해양수산부", "수협중앙회"],
+      "scene": "Two people standing in front of a blue promotional backdrop at an event.",
+      "actions": ["posing for camera", "holding bag"],
+      "visual_style": "bright and clear, with vibrant colors."
+    }
+  ],
+  "video_visual_summary": "The video features two individuals posing in front of a promotional backdrop at the Korea Seafood Show, with various logos and text indicating the event's sponsors and organizers.",
+  "uncertainties": []
+}

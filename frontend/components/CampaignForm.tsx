@@ -10,7 +10,13 @@ import type { Campaign } from "@/lib/types";
 
 export default function CampaignForm() {
   const router = useRouter();
-  const [form, setForm] = useState({ name: "", brand_name: "", product_name: "" });
+  const [form, setForm] = useState({
+    name: "",
+    brand_name: "",
+    product_name: "",
+    creator_native_language: "",
+    official_event_name: "",
+  });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -62,6 +68,24 @@ export default function CampaignForm() {
           />
           <small>제품명은 음성·자막·객체 평가의 기본 키워드로 사용됩니다.</small>
         </label>
+        <label className="field">
+          <span>크리에이터 모국어 (선택)</span>
+          <input
+            placeholder="예: 스페인어"
+            value={form.creator_native_language}
+            onChange={(event) => setForm({ ...form, creator_native_language: event.target.value })}
+          />
+          <small>모국어 음성·자막 조건을 자동 판정할 때 사용됩니다.</small>
+        </label>
+        <label className="field">
+          <span>공식 행사명 (선택)</span>
+          <input
+            placeholder="예: Seoul Seafood Festival 2026"
+            value={form.official_event_name}
+            onChange={(event) => setForm({ ...form, official_event_name: event.target.value })}
+          />
+          <small>영상 속 행사명 철자를 정확히 비교할 때 사용됩니다.</small>
+        </label>
       </div>
       {error && <p className="alert alert-error" role="alert">{error}</p>}
       <div className="form-actions">
@@ -72,4 +96,3 @@ export default function CampaignForm() {
     </form>
   );
 }
-

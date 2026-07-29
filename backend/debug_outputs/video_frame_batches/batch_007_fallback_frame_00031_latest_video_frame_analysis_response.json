@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "26.1s",
+      "visible_text": ["cremosa", "and second, flounder with a", "creamy oyster and lemon sauce"],
+      "objects": ["white plate", "food", "herbs", "oyster sauce"],
+      "brands_logos": [],
+      "scene": "A white plate of food with a creamy sauce.",
+      "actions": ["displaying the dish"],
+      "visual_style": "High-resolution, close-up food photography."
+    }
+  ],
+  "video_visual_summary": "The video showcases a high-resolution, close-up shot of a white plate containing a dish of flounder with a creamy oyster and lemon sauce, garnished with fresh herbs. The text overlay provides the name of the dish and its ingredients, emphasizing the creamy texture and vibrant colors of the meal.",
+  "uncertainties": []
+}

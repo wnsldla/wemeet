@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "4.6초",
+      "visible_text": ["entero", "I was invited to spend an entire day with"],
+      "objects": ["people", "market stalls", "signboards", "escalator", "camera equipment"],
+      "brands_logos": ["불확실"],
+      "scene": "a bustling market interior with various stalls and signs in Korean.",
+      "actions": ["walking around", "taking photos", "standing on escalator"],
+      "visual_style": "a candid, real-life scene with natural lighting."
+    }
+  ],
+  "video_visual_summary": "The video showcases a lively market scene filled with people moving about, interacting with the stalls, and capturing moments with their cameras. The atmosphere is vibrant and authentic, highlighting the everyday life of the market.",
+  "uncertainties": []
+}

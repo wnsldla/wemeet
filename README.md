@@ -2,7 +2,7 @@
 
 브랜드 가이드라인을 평가 가능한 JSON 체크리스트로 변환하고, UGC MP4와 캠페인 평가 프롬프트를 함께 분석해 항목별 준수 여부와 최종 판정을 보여주는 로컬 웹 프로토타입입니다.
 
-브라우저가 MP4에서 대표 장면 5개를 추출하면 HCX-005가 화면 글자·제품·로고·행동·분위기를 분석합니다. CLOVA Speech 설정이 있으면 MP4 음성도 자동 전사하며, HCX-007은 이 증거와 정규화 JSON, 사용자가 입력한 평가 프롬프트를 종합해 판정합니다. 운영자가 입력하는 캡션·대본·OCR·객체 텍스트는 보조 증거로 계속 사용할 수 있습니다.
+서버의 FFmpeg가 MP4 전체 구간에서 장면 전환 지점과 일정 간격 프레임을 추출하고, HCX-005가 프레임을 5장씩 화면 글자·제품·로고·행동·분위기 증거로 변환합니다. CLOVA Speech 설정이 있으면 MP4 음성도 자동 전사하며, HCX-007은 시간순으로 합친 시각 증거 JSON과 정규화 JSON, 사용자가 입력한 평가 프롬프트를 종합해 판정합니다. 운영자가 입력하는 캡션·대본·OCR·객체 텍스트는 보조 증거로 계속 사용할 수 있습니다.
 
 ## 주요 기능
 
@@ -11,10 +11,10 @@
 - 가이드 PDF·DOCX 업로드 및 CLOVA Studio 정규화
 - 가이드라인 문장별 체크리스트 자동 생성
 - 체크리스트 유형, 그룹, 판정 방식, 중요도, 배점, 요구사항 수정
-- MP4 대표 장면 자동 추출 및 HCX-005 시각 분석
+- FFmpeg 장면 전환·전체 구간 프레임 추출 및 HCX-005 5장 단위 시각 분석
 - 선택적 CLOVA Speech MP4 자동 전사
 - 정규화 JSON·영상 증거·사용자 프롬프트를 결합한 HCX-007 평가
-- 영상 파일, 대표 장면, 보조 분석 텍스트 로컬 저장
+- 영상 파일, 프레임 타임라인, 보조 분석 텍스트 로컬 저장
 - 체크리스트 항목별 `PASS`, `FAIL`, `HUMAN_REVIEW` 판정
 - 평가 실패 시에도 결과 화면 이동, 실패 사유 보존 및 JSON 다운로드
 - 총점, 필수 항목 이수율, 최종 판정, 판단 근거, 사유 코드 표시
@@ -25,7 +25,7 @@
 | 영역         | 구성                                       |
 | ------------ | ------------------------------------------ |
 | Frontend     | Next.js 16, React 19, TypeScript, 기본 CSS |
-| Backend      | FastAPI, SQLAlchemy, Pydantic              |
+| Backend      | FastAPI, SQLAlchemy, Pydantic, FFmpeg      |
 | Database     | SQLite (`backend/wemeet.db`)               |
 | File storage | 로컬 폴더 (`backend/uploads/videos`)       |
 | Test         | pytest, FastAPI TestClient                 |
@@ -100,6 +100,9 @@ CLOVA_STUDIO_MODEL=HCX-007
 VIDEO_EVALUATION_PROVIDER=auto
 VIDEO_FRAME_ANALYSIS=auto
 VIDEO_FRAME_MODEL=HCX-005
+VIDEO_TIMELINE_INTERVAL_SECONDS=2
+VIDEO_TIMELINE_SCENE_THRESHOLD=0.3
+VIDEO_TIMELINE_MAX_FRAMES=60
 
 # 음성 자동 전사가 필요할 때만 추가
 CLOVA_SPEECH_INVOKE_URL=https://clovaspeech-gw.ncloud.com/recognizer/upload
@@ -109,7 +112,9 @@ CLOVA_SPEECH_LANGUAGE=ko-KR
 
 기본 호출 주소와 출력 토큰 설정은 `.env.example`에 준비되어 있습니다. CLOVA는 `guideline_normalization_prompt.txt`에 정의된 18개 필드 JSON 배열을 반환하며, `pass_condition`과 `fail_condition`을 포함한 판정 기준까지 서버가 검증해 수정 화면에 저장합니다. 문서 정규화 호출이나 JSON 검증에 실패하면 로컬 규칙으로 수정 가능한 임시 항목을 만들고 체크리스트 화면으로 계속 진행합니다. 스캔 이미지 OCR은 사용하지 않으므로 PDF에 선택 가능한 텍스트가 포함되어 있어야 합니다.
 
-영상 평가는 `VIDEO_EVALUATION_PROVIDER=auto`일 때 API 키가 있으면 대표 장면 분석 결과, 선택적 음성 전사, 캠페인의 정규화 JSON, 기본 평가 프롬프트, 화면에서 입력한 캠페인 프롬프트를 CLOVA에 전달합니다. API 키가 없으면 기존 로컬 규칙 평가를 사용합니다. `CLOVA_SPEECH_*`를 설정하지 않아도 영상 프레임 평가는 동작하며, 음성 대본은 화면에서 보조 입력할 수 있습니다.
+`requirements.txt`의 `imageio-ffmpeg`가 Windows·macOS·Linux용 FFmpeg 실행 파일을 함께 제공하므로 보통 별도 설치는 필요 없습니다. 서버에 설치된 FFmpeg를 직접 사용하려면 `VIDEO_FFMPEG_PATH`에 실행 파일 경로를 지정할 수 있습니다. 추출 간격, 장면 변화 민감도, 최대 프레임 수 등은 `.env.example`의 `VIDEO_TIMELINE_*` 설정으로 조정합니다.
+
+영상 평가는 `VIDEO_EVALUATION_PROVIDER=auto`일 때 API 키가 있으면 프레임 타임라인 분석 결과, 선택적 음성 전사, 캠페인의 정규화 JSON, 기본 평가 프롬프트, 화면에서 입력한 캠페인 프롬프트를 CLOVA에 전달합니다. 프레임 묶음 하나가 실패해도 성공한 묶음은 버리지 않고 `analysis_status=partial`과 실패 구간을 JSON에 보존합니다. API 키가 없으면 기존 로컬 규칙 평가를 사용합니다. `CLOVA_SPEECH_*`를 설정하지 않아도 영상 프레임 평가는 동작하며, 음성 대본은 화면에서 보조 입력할 수 있습니다.
 
 ## Frontend 실행
 

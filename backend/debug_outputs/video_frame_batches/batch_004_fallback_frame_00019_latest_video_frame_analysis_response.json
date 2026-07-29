@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "15.433",
+      "visible_text": ["From there, we headed to the Seafood Fair at COEX."],
+      "objects": ["people", "fish tanks", "seafood", "store signs", "wet floor"],
+      "brands_logos": ["COEX"],
+      "scene": "a bustling seafood market with many people shopping and vendors displaying fresh seafood.",
+      "actions": ["shopping", "standing", "walking"],
+      "visual_style": "realistic, well-lit indoor market scene."
+    }
+  ],
+  "video_visual_summary": "The video showcases a lively and vibrant seafood market inside COEX, filled with shoppers and various seafood on display.",
+  "uncertainties": []
+}

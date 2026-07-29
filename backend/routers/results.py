@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
@@ -8,9 +9,31 @@ import models
 import schemas
 from database import get_db
 from services.scoring import calculate_score
+from services.video_evaluation_pipeline import split_visual_timeline
 
 
 router = APIRouter(tags=["results"])
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _load_frame_analysis(video) -> dict | None:
+    video_path = Path(video.file_path)
+    resolved = (
+        video_path.resolve()
+        if video_path.is_absolute()
+        else (BACKEND_DIR / video_path).resolve()
+    )
+    sidecar_path = resolved.parent / f"{resolved.stem}_frame_evidence.json"
+    try:
+        payload = json.loads(sidecar_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        payload = None
+    if isinstance(payload, dict):
+        return payload
+    _manual_text, timeline = split_visual_timeline(
+        video.detected_objects_text
+    )
+    return timeline
 
 
 def build_result_response(video_id: int, db: Session) -> dict:
@@ -80,6 +103,7 @@ def download_evaluation_json(video_id: int, db: Session = Depends(get_db)):
         "evaluation_status": video_result["evaluation_status"],
         "evaluation_error": video_result["evaluation_error"],
         "video_result": video_result,
+        "frame_analysis": _load_frame_analysis(video),
         "items": result["item_results"],
     }
     filename = f"video_{video_id}_evaluation_result.json"

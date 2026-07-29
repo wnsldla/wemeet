@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "19.967",
+      "visible_text": ["I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["people", "refrigerator", "products", "signboard", "bag"],
+      "brands_logos": ["COEX"],
+      "scene": "a busy exhibition hall with various booths and people interacting",
+      "actions": ["bending down", "standing", "walking"],
+      "visual_style": "bright and colorful with dynamic lighting"
+    }
+  ],
+  "video_visual_summary": "The video takes place in a bustling exhibition hall at COEX, where attendees interact with various booths and products.",
+  "uncertainties": []
+}

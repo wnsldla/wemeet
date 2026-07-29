@@ -1,0 +1,56 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "16.567초 부근",
+      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["crabs in tanks", "scale", "blue shelves", "white cooler"],
+      "brands_logos": ["COEX"],
+      "scene": "a bustling seafood market with multiple tanks of crabs and other sea creatures.",
+      "actions": ["crabs moving around in water", "people walking around the market"],
+      "visual_style": "bright lighting illuminating the seafood on display."
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "17.4초 부근",
+      "visible_text": ["COEX", "Korea Seafood Show 2026", "espectador", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["people standing near a booth", "a large pink sign", "a display board", "a red ball on a pole"],
+      "brands_logos": ["COEX"],
+      "scene": "the entrance of the Korea Seafood Show 2026 event at COEX.",
+      "actions": ["people walking towards the entrance", "a woman posing with her arms outstretched"],
+      "visual_style": "modern and vibrant, with bright lights and colorful signage."
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "18초 부근",
+      "visible_text": ["espectador", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["a man in a white shirt being assisted by another man in a dark shirt", "a refrigerated display case filled with bottled drinks and packaged goods", "a blue apron worn by a woman"],
+      "brands_logos": ["DONGWON SEAFOOD HOUSE"],
+      "scene": "an indoor seafood exhibition area at COEX.",
+      "actions": ["a man adjusting something on another man's shirt", "people standing around the refrigerated display case"],
+      "visual_style": "professional and organized, with a focus on seafood products."
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "19.2초 부근",
+      "visible_text": ["de", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["a man bending down next to a refrigerated display case", "a group of people gathered around the display case", "a woman holding a black backpack"],
+      "brands_logos": ["DONGWON SEAFOOD HOUSE"],
+      "scene": "the same indoor seafood exhibition area at COEX.",
+      "actions": ["people interacting and observing the seafood products", "a man adjusting or picking up something from the display case"],
+      "visual_style": "busy and engaging, with people actively participating in the event."
+    },
+    {
+      "frame_index": 5,
+      "timestamp_label": "19.967초 부근",
+      "visible_text": ["I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["a group of people standing and walking around the exhibition area", "a blue carpeted floor", "a white line painted on the floor"],
+      "brands_logos": [],
+      "scene": "the same indoor seafood exhibition area at COEX.",
+      "actions": ["people moving around and engaging with each other"],
+      "visual_style": "dynamic and lively, capturing the energy of the event."
+    }
+  ],
+  "video_visual_summary": "The video showcases a journey through a bustling seafood market and the Korea Seafood Show 2026 event at COEX, highlighting various seafood products, interactions among attendees, and the vibrant atmosphere of the event.",
+  "uncertainties": []
+}

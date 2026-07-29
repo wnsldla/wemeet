@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "8.867초",
+      "visible_text": ["platos", "and I ended up tasting his dishes exclusively!"],
+      "objects": ["사람", "포크", "나이프", "접시", "음식물"],
+      "brands_logos": ["불확실"],
+      "scene": "실내 행사장에서 식사 중인 여성",
+      "actions": ["먹기", "포크로 음식 집기"],
+      "visual_style": "자연스러운 일상 촬영"
+    }
+  ],
+  "video_visual_summary": "이 영상에는 실내 행사장에서 음식을 맛보고 있는 여성이 등장하며, 그녀가 먹고 있는 음식에 대한 긍정적인 경험을 공유하고 있습니다.",
+  "uncertainties": []
+}

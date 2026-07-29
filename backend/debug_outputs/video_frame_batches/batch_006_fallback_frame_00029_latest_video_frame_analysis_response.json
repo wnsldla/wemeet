@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "24.667",
+      "visible_text": ["and second, flounder with a creamy oyster and lemon sauce"],
+      "objects": ["chef's white uniform", "black gloves", "stirring spatula", "flounder in pan", "green pot on stove", "induction stove", "white cable", "black tablecloth", "blue and white checkered cloth", "black shoes of another person"],
+      "brands_logos": ["LG", "Apple Watch", "불확실"],
+      "scene": "a cooking demonstration or competition setting with a dark blue backdrop featuring the text '2021'.",
+      "actions": ["cooking flounder", "stirring the food in the pan"],
+      "visual_style": "realistic and well-lit, focusing on the chef's activity."
+    }
+  ],
+  "video_visual_summary": "The video showcases a chef preparing a dish of flounder with a creamy oyster and lemon sauce during a cooking demonstration or competition.",
+  "uncertainties": []
+}

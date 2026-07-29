@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "46.2초",
+      "visible_text": ["Nos vemos en Corea", "See you in Korea"],
+      "objects": ["사람", "가방", "이름표", "배경 현수막"],
+      "brands_logos": ["KOREA SEAFOOD SHOW", "한국수산무역협회", "수협중앙회", "해양수산부"],
+      "scene": "전시회 또는 컨벤션 센터 내부",
+      "actions": ["손 흔들기", "사진 찍기"],
+      "visual_style": "밝고 활기찬 분위기"
+    }
+  ],
+  "video_visual_summary": "두 사람이 전시회나 컨벤션에서 한국어로 'See you in Korea'라는 문구와 함께 손 흔드는 모습.",
+  "uncertainties": []
+}

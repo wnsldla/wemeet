@@ -15,6 +15,8 @@ class CampaignCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     brand_name: str = Field(min_length=1, max_length=200)
     product_name: str = Field(min_length=1, max_length=200)
+    creator_native_language: str = Field(default="", max_length=100)
+    official_event_name: str = Field(default="", max_length=250)
 
 
 class CampaignRead(CampaignCreate):

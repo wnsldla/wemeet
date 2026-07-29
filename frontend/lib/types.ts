@@ -3,6 +3,8 @@ export type Campaign = {
   name: string;
   brand_name: string;
   product_name: string;
+  creator_native_language: string;
+  official_event_name: string;
   created_at: string;
 };
 

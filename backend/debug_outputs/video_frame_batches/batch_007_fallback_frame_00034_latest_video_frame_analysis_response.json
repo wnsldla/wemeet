@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "30초 부근",
+      "visible_text": ["receta", "Save this video and comment \"RECIPE\"", "RECEITA"],
+      "objects": ["종이", "손가락"],
+      "brands_logos": ["불확실"],
+      "scene": "검은색 테이블 위에 놓인 두 장의 요리 레시피 종이.",
+      "actions": ["종이 집어 들기"],
+      "visual_style": "밝고 선명한 색상"
+    }
+  ],
+  "video_visual_summary": "이 영상은 검은색 테이블 위에 놓인 두 장의 요리 레시피 종이를 보여주며, 시청자들에게 해당 영상을 저장하고 'RECIPE'라는 댓글을 남길 것을 권장합니다.",
+  "uncertainties": []
+}

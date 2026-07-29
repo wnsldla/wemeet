@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["locura", "Absolutely insane!"],
+      "objects": ["knife", "fork", "plate with food remnants", "lemon wedge"],
+      "brands_logos": [],
+      "scene": "a person eating at a table in a busy indoor setting",
+      "actions": ["eating with a fork", "holding a knife"],
+      "visual_style": "realistic and candid"
+    }
+  ],
+  "video_visual_summary": "The video shows a person enjoying their meal at a busy indoor event, with a focus on the act of eating and the remnants of their plate.",
+  "uncertainties": []
+}

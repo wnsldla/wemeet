@@ -1,0 +1,56 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "0:00",
+      "visible_text": ["Comenta RECETA"],
+      "objects": [],
+      "brands_logos": [],
+      "scene": "The video opens with a close-up of two recipe cards placed on a dark surface.",
+      "actions": [],
+      "visual_style": "The text 'Comenta RECETA' is prominently displayed in large, bold, white letters with a golden outline."
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "0:32",
+      "visible_text": ["como", "if you want me to send you the full step-by-step privately"],
+      "objects": ["a person in a white chef's uniform holding two plates of food"],
+      "brands_logos": [],
+      "scene": "The scene transitions to a person in a white chef's uniform standing in front of a dark background with a blue and white sign that reads '2026 코리아 씨푸드쇼'.",
+      "actions": ["the person is holding two plates of food"],
+      "visual_style": "The background is plain and dark, emphasizing the person and the food they are presenting."
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "0:34",
+      "visible_text": ["al", "At the end, I was interviewed for this Korean YouTube channel,"],
+      "objects": ["a person in a black coat and beige pants facing another person in a light blue top and beige pants"],
+      "brands_logos": [],
+      "scene": "The setting appears to be an indoor event or exhibition space, as indicated by the blue and white sign in the background.",
+      "actions": ["the person in the black coat is being interviewed by the person in the light blue top"],
+      "visual_style": "The lighting is bright, and the overall atmosphere is professional."
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "0:35.1",
+      "visible_text": ["final", "At the end, I was interviewed for this Korean YouTube channel,"],
+      "objects": ["a person in a dark blue shirt and light blue jeans operating a camera on a tripod, a woman in a light blue top and beige pants standing in front of the camera"],
+      "brands_logos": [],
+      "scene": "The background includes a blue and white sign reading 'A10' and '2026 코리아 씨푸드쇼', indicating the location is likely part of a larger exhibition or event space.",
+      "actions": ["the person in the dark blue shirt is filming the woman in the light blue top"],
+      "visual_style": "The setting is well-lit, with a modern and professional appearance."
+    },
+    {
+      "frame_index": 5,
+      "timestamp_label": "0:36.367",
+      "visible_text": ["para", "At the end, I was interviewed for this Korean YouTube channel,"],
+      "objects": ["a person in a dark blue shirt and light blue jeans operating a camera on a tripod, a woman in a light blue top and beige pants standing in front of the camera"],
+      "brands_logos": [],
+      "scene": "The background continues to show the same blue and white sign, reinforcing the event setting. The floor has a black carpet with yellow lines, typical of convention center flooring.",
+      "actions": ["the person in the dark blue shirt is still filming the woman in the light blue top"],
+      "visual_style": "The overall atmosphere remains professional and well-lit, consistent with the previous frame."
+    }
+  ],
+  "video_visual_summary": "The video begins with a close-up of two recipe cards, transitions to a chef presenting dishes, and concludes with an interview at a seafood exhibition. The text 'Comenta RECETA' sets the theme of sharing recipes, while the interviews suggest a professional culinary context.",
+  "uncertainties": []
+}

@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "38.6초 부근",
+      "visible_text": ["esta", "and they asked me whether this kind of food would be successful in my country"],
+      "objects": ["음식"],
+      "brands_logos": [],
+      "scene": "하얀 접시 위에 놓인 독특한 음식이 클로즈업으로 촬영됨.",
+      "actions": [],
+      "visual_style": "음식이 강조되도록 조명이 조절되어 있으며, 텍스트가 화면에 추가됨."
+    }
+  ],
+  "video_visual_summary": "이 영상은 하얀 접시 위에 독특하게 준비된 음식을 클로즈업으로 보여주며, 해당 음식이 특정 국가에서 성공할 가능성에 대한 질문을 던집니다.",
+  "uncertainties": []
+}

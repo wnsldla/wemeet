@@ -37,6 +37,8 @@ The server calculates is_approved and score_awarded from status. Do not return o
 * Do not use filename or file_path as compliance evidence.
 * Do not invent a requirement, fact, action, phrase, object, timestamp, or product identity.
 * `need_human_check=true` signals that extra caution is needed. It does not prohibit PASS or FAIL when direct evidence is sufficient.
+* `campaign.creator_native_language`, when non-empty, is the authoritative language for requirements about the creator's native language. If that field is empty and the requirement depends on it, use HUMAN_REVIEW instead of guessing.
+* `campaign.official_event_name`, when non-empty, is the authoritative spelling for exact event-name checks. If that field is empty and exact spelling is required, use HUMAN_REVIEW instead of inventing a reference spelling.
 
 status:
 
@@ -50,6 +52,9 @@ status:
 Judge meaning, not literal word matching.
 
 * Combine directly observable visuals, actions, objects, speech, audio, subtitles, OCR, and caption evidence.
+* `visual_timeline` is produced from FFmpeg timestamps and HCX-005 batches. Treat each frame's `timestamp_seconds` and `timestamp_label` as the authoritative time for that observation.
+* Review all successful `visual_timeline.frames`, not only the first batch or the video summary.
+* If `visual_timeline.analysis_status` is `partial` or `failed`, or a relevant frame has `analysis_status=failed`, do not treat the missing visual evidence as proof that a requirement was violated. Use the remaining direct evidence, and choose HUMAN_REVIEW when the missing interval prevents a reliable decision.
 * Evidence from separate nearby moments or modalities may jointly satisfy one requirement.
 * Accept Korean, English, subtitles, speech, and clear paraphrases when they preserve the required meaning.
 * Do not fail an item merely because the creator uses different wording or a natural UGC expression.
@@ -65,6 +70,7 @@ Interpret examples and phrases as follows:
 * Require near-verbatim wording only when the clause explicitly says “exactly”, “verbatim”, “must say/write the following”, or clearly forbids paraphrasing.
 * When several recommended phrases are alternatives, one semantically equivalent expression is sufficient.
 * For an OR list, any one alternative is sufficient.
+* In particular, when a requirement says voiceover OR subtitles, directly observed qualifying subtitles are enough for PASS even when the audio track or voiceover cannot be checked. Never require both branches of an OR condition, and do not choose HUMAN_REVIEW only because the unused branch is unavailable.
 
 # 3. GROUP-SPECIFIC RULES
 

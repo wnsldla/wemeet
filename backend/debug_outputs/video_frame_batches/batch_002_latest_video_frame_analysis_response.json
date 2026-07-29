@@ -1,0 +1,46 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "3.7초 부근",
+      "visible_text": ["I was invited to spend an entire day with"],
+      "objects": ["사람들", "카메라", "가방", "조리복", "신발", "바닥", "천장 조명", "간판"],
+      "brands_logos": ["불확실"],
+      "scene": "실내 공간, 아마도 시장 또는 상점 내부.",
+      "actions": ["사람들이 서 있음", "사진 촬영", "대화"],
+      "visual_style": "자연스러운 실내 조명, 일상적인 환경."
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "4.6초 부근",
+      "visible_text": ["chef", "Sam Kim", "from Netflix's Culinary Class Wars"],
+      "objects": ["셰프 복장", "배경 이미지", "텍스트 오버레이"],
+      "brands_logos": ["Netflix"],
+      "scene": "강렬한 분위기의 스튜디오 또는 홍보용 이미지.",
+      "actions": ["셰프가 포즈를 취함"],
+      "visual_style": "드라마틱한 효과와 어두운 톤의 배경."
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "5.467초 부근",
+      "visible_text": ["Guerra de cucharas blancas contra negras", "Sam Kim", "chef", "Cucharas"],
+      "objects": ["셰프 복장", "대형 스크린", "조리 도구", "카메라 삼각대"],
+      "brands_logos": ["불확실"],
+      "scene": "요리 대회나 이벤트의 한 장면.",
+      "actions": ["셰프가 손짓하며 말함", "관중이 줄지어 서 있음"],
+      "visual_style": "밝은 조명과 전문적인 분위기."
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "6초 부근",
+      "visible_text": ["Sam Kim", "chef", "Guerra", "Culinary Class Wars"],
+      "objects": ["셰프 복장", "조리 도구", "카메라 삼각대"],
+      "brands_logos": ["불확실"],
+      "scene": "요리 시연 또는 강의 환경.",
+      "actions": ["셰프가 손짓하며 말함"],
+      "visual_style": "단순한 배경과 집중된 조명."
+    }
+  ],
+  "video_visual_summary": "이 영상은 요리 관련 이벤트 및 셰프 샘 김에 초점을 맞추며, 다양한 장소에서의 활동과 그의 요리 경력을 강조합니다.",
+  "uncertainties": []
+}

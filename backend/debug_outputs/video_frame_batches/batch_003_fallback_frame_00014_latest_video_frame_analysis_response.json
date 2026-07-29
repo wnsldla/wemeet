@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "11.067",
+      "visible_text": ["Noryangjin Market", "mercado", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["people", "signs", "market stall", "bag", "shoes"],
+      "brands_logos": ["Noryangjin Market"],
+      "scene": "A group of people standing together in a market area with signs and stalls.",
+      "actions": ["posing for photo", "waving"],
+      "visual_style": "bright and clear day time"
+    }
+  ],
+  "video_visual_summary": "The video shows a group of people posing and waving in front of a market area, with signs indicating it is Noryangjin Market. The text on the screen reads 'We joined him at Noryangjin Market to pick up the main ingredients,' suggesting they are preparing to shop for food items.",
+  "uncertainties": []
+}

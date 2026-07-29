@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "21.767",
+      "visible_text": ["tenemos", "first, low-temperature abalone with seaweed sauce"],
+      "objects": ["a person in a white chef's coat", "a large metal bowl", "a bottle of soy sauce", "a bottle of cooking wine", "a pot with a lid", "a yellow bottle", "a tripod with a camera on it"],
+      "brands_logos": ["샘표", "대림"],
+      "scene": "a kitchen setting with various ingredients and cooking tools laid out on the table.",
+      "actions": ["a person is preparing food"],
+      "visual_style": "a well-lit video with a dark background to highlight the subject."
+    }
+  ],
+  "video_visual_summary": "The video features a chef preparing a dish using various ingredients such as abalone with seaweed sauce, soy sauce, and cooking wine, all set against a dark background to emphasize the culinary process.",
+  "uncertainties": []
+}

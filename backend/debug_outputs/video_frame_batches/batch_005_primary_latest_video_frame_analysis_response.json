@@ -1,0 +1,61 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
+      "objects": ["crabs", "fish tanks", "scale", "ice box", "plastic bags"],
+      "brands_logos": ["COEX"],
+      "scene": "A seafood market with various tanks of crabs and fish.",
+      "actions": ["displaying seafood", "weighing seafood"],
+      "visual_style": "Realistic and colorful, with vibrant blue lighting."
+    },
+    {
+      "frame_id": "FRAME_00021",
+      "frame_index": 2,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["and that's when the show began!"],
+      "objects": ["crabs", "shells", "pipes", "COEX sign"],
+      "brands_logos": ["COEX"],
+      "scene": "A seafood market with tanks of crabs and shells.",
+      "actions": ["displaying seafood"],
+      "visual_style": "Realistic and colorful, with vibrant blue lighting."
+    },
+    {
+      "frame_index": 3,
+      "frame_id": "FRAME_00022",
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["espectador", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["people", "signs", "VIP lanyard", "shelves with products"],
+      "brands_logos": ["COEX", "Korea Seafood Show 2026"],
+      "scene": "The entrance of the Korea Seafood Show 2026 at COEX.",
+      "actions": ["posing", "walking around"],
+      "visual_style": "Bright and colorful, with pink and purple hues."
+    },
+    {
+      "frame_index": 4,
+      "frame_id": "FRAME_00023",
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["espectador", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["people", "white apron", "black apron", "refrigerator", "products on shelves"],
+      "brands_logos": ["COEX", "Dongwon Seafood House"],
+      "scene": "Inside the seafood exhibition area at COEX.",
+      "actions": ["talking", "preparing food"],
+      "visual_style": "Realistic and colorful, with blue and white color scheme."
+    },
+    {
+      "frame_index": 5,
+      "frame_id": "FRAME_00024",
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["de", "I got to be a VIP spectator for two incredible dishes"],
+      "objects": ["people", "blue carpet", "refrigerator", "products on shelves"],
+      "brands_logos": ["COEX", "Dongwon Seafood House"],
+      "scene": "Inside the seafood exhibition area at COEX.",
+      "actions": ["walking", "bending down"],
+      "visual_style": "Realistic and colorful, with blue and white color scheme."
+    }
+  ],
+  "video_visual_summary": "The video showcases a journey from a bustling seafood market to the grand entrance of the Korea Seafood Show 2026 at COEX, highlighting the vibrant atmosphere and interactions within the exhibition area.",
+  "uncertainties": []
+}

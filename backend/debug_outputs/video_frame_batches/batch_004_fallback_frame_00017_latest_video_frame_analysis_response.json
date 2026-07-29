@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "13.933",
+      "visible_text": ["pescado", "incredibly fresh fish"],
+      "objects": ["a man in a yellow apron", "a woman in blue sleeves", "a net with fish", "a blue and white stall", "a wet floor", "a drain on the floor", "a sign with a picture of sushi", "a red plastic container", "a stack of white containers", "a blue and white sign with Korean text", "a blue and white sign with a Pikachu picture", "other people in the background"],
+      "brands_logos": ["지도굴수산"],
+      "scene": "a lively fish market where a man is handling fish at a stall.",
+      "actions": ["a man is holding a net to catch fish", "people are standing around the stall"],
+      "visual_style": "a real-life scene with bright lighting and a busy atmosphere."
+    }
+  ],
+  "video_visual_summary": "The video showcases a bustling fish market scene where a man in a yellow apron is actively catching fish using a net, while a woman in blue sleeves observes. The market is vibrant with various signs and people in the background, highlighting the freshness and activity typical of such markets.",
+  "uncertainties": []
+}

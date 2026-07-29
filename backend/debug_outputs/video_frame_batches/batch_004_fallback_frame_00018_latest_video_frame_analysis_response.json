@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00018",
+      "frame_index": 1,
+      "timestamp_label": "14.733초",
+      "visible_text": ["대박수산", "fresquisimo incredibly fresh fish"],
+      "objects": ["사람들", "휴대전화", "수족관", "해산물", "진열대"],
+      "brands_logos": ["대박수산"],
+      "scene": "수산 시장 내부, 다양한 해산물이 진열되어 있고 사람들이 거래 중인 모습.",
+      "actions": ["상호작용", "촬영"],
+      "visual_style": "실제 상황, 자연스러운 조명"
+    }
+  ],
+  "video_visual_summary": "이 영상은 수산 시장의 활기찬 장면을 보여주며, 신선한 해산물을 판매하는 '대박수산'이라는 가게가 중심입니다. 사람들은 상품을 살펴보고 구매하며, 한 사람은 그 순간을 촬영하고 있습니다.",
+  "uncertainties": []
+}

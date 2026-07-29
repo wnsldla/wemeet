@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "10.267",
+      "visible_text": ["acompanamos", "We joined him at Noryangjin Market to pick up the main ingredients"],
+      "objects": ["people", "store shelves", "boxes", "signage", "display cases"],
+      "brands_logos": [],
+      "scene": "a group of people standing in a market area with various items on display",
+      "actions": ["standing and looking around", "posing for a selfie"],
+      "visual_style": "natural lighting, candid moment captured"
+    }
+  ],
+  "video_visual_summary": "The video features a group of people gathered in a bustling market area, likely Noryangjin Market, as indicated by the text overlay. They are seen standing together, posing for a selfie, amidst various market items such as boxes, store shelves, and display cases. The atmosphere is lively and casual, capturing a candid moment of their visit to the market.",
+  "uncertainties": []
+}

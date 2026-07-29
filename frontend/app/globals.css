@@ -142,7 +142,7 @@ p { color: var(--muted); }
 .empty-state h2 { margin-bottom: 8px; }
 .empty-icon { width: 46px; height: 46px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 50%; color: white; background: var(--coral); font-size: 26px; }
 
-.campaign-overview { margin-bottom: 22px; display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.campaign-overview { margin-bottom: 22px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .campaign-overview div { padding: 20px 24px; display: flex; flex-direction: column; border-right: 1px solid var(--line); }
 .campaign-overview div:last-child { border-right: 0; }
 .campaign-overview span { margin-bottom: 4px; color: var(--muted); font-size: 11px; }
@@ -342,6 +342,10 @@ a.video-history-item:hover { transform: translateX(4px); border-color: #beb9ae; 
   .video-history-item { grid-template-columns: minmax(0, 1fr) 150px 18px; }
   .normalized-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .normalized-field.compact, .normalized-field.half { grid-column: span 1; }
+  .campaign-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campaign-overview div { border-bottom: 1px solid var(--line); }
+  .campaign-overview div:nth-child(2n) { border-right: 0; }
+  .campaign-overview div:last-child { border-bottom: 0; }
   .compact-main-row { grid-template-columns: 46px 74px 96px 138px minmax(180px, 1fr); }
   .compact-main-row .compact-checkbox, .compact-main-row .compact-field.weight { grid-column: span 1; }
   .compact-sub-row { grid-template-columns: minmax(160px, 1fr) minmax(140px, .7fr); }

@@ -1,0 +1,56 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "26.1초 부근",
+      "visible_text": ["cremosa", "and second, flounder with a creamy oyster and lemon sauce"],
+      "objects": ["음식", "접시", "소스", "허브", "레몬 조각"],
+      "brands_logos": [],
+      "scene": "하얀 접시에 담긴 요리가 클로즈업으로 보여짐.",
+      "actions": ["요리를 자르는 모습"],
+      "visual_style": "밝고 선명한 색감, 음식의 질감이 잘 드러남."
+    },
+    {
+      "frame_index": 2,
+      "timestamp_label": "27.167초 부근",
+      "visible_text": ["locura", "Absolutely insane!"],
+      "objects": ["사람", "포크", "나이프", "접시", "음식 찌꺼기"],
+      "brands_logos": [],
+      "scene": "식당에 앉아 음식을 먹는 여성.",
+      "actions": ["포크로 음식을 집어 먹음"],
+      "visual_style": "자연스러운 조명, 실내 환경."
+    },
+    {
+      "frame_index": 3,
+      "timestamp_label": "28초 부근",
+      "visible_text": ["RECEITA"],
+      "objects": ["종이", "손", "레시피 카드"],
+      "brands_logos": [],
+      "scene": "검은색 표면 위에 놓인 레시피 카드.",
+      "actions": ["레시피 카드를 들고 있음"],
+      "visual_style": "간결하고 깔끔한 디자인, 흰색과 녹색의 조화."
+    },
+    {
+      "frame_index": 4,
+      "timestamp_label": "30초 부근",
+      "visible_text": ["receta", "Save this video and comment \"RECIPE\""],
+      "objects": ["레시피 카드", "손", "그림", "텍스트"],
+      "brands_logos": [],
+      "scene": "두 개의 요리 레시피가 그려진 종이.",
+      "actions": ["레시피 카드를 펼치는 손"],
+      "visual_style": "정보 전달에 중점을 둔 디자인, 명확한 텍스트와 그림."
+    },
+    {
+      "frame_index": 5,
+      "timestamp_label": "30.667초 부근",
+      "visible_text": ["comenta"],
+      "objects": ["레시피 카드", "손", "그림", "텍스트"],
+      "brands_logos": [],
+      "scene": "레시피 카드의 세부 내용을 보여주는 클로즈업.",
+      "actions": ["레시피 카드를 가리키는 손"],
+      "visual_style": "세부 사항이 강조된 디자인, 흰색과 파란색의 조화."
+    }
+  ],
+  "video_visual_summary": "이 영상은 음식의 클로즈업, 식사 중인 여성, 그리고 레시피 카드를 보여주며, 시청자들에게 레시피를 저장하고 댓글을 남기도록 권장합니다.",
+  "uncertainties": []
+}

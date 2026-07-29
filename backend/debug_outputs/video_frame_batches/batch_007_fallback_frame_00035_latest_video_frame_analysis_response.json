@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "30.667",
+      "visible_text": ["Flounder Cream Sauce with Oyster", "Sous-vide Abalone with Geu Kelp", "Ingredient", "comenta", "Save this video and comment 'RECIPE'", "설화한국수산회"],
+      "objects": ["recipe card", "hand holding recipe card"],
+      "brands_logos": ["설화한국수산회"],
+      "scene": "a close-up of two recipe cards on a dark surface",
+      "actions": ["holding the recipe card", "displaying the recipe card"],
+      "visual_style": "bright lighting, clear text, detailed illustrations"
+    }
+  ],
+  "video_visual_summary": "The video displays two recipe cards for cooking flounder and abalone, with detailed ingredients and instructions.",
+  "uncertainties": []
+}

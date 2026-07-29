@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "00:00:42",
+      "visible_text": ["sígueme", "and follow me to find out", "when the full video comes out"],
+      "objects": ["camera on tripod", "person holding camera", "person standing in front of camera", "purple tablecloth", "white wall", "exhibition booth", "lighting fixtures", "conference badge"],
+      "brands_logos": ["A10", "코리아 27 씨푸드쇼"],
+      "scene": "An indoor exhibition or conference setting with a person being filmed by another individual.",
+      "actions": ["filming", "standing and talking"],
+      "visual_style": "Natural lighting with a focus on the subjects."
+    }
+  ],
+  "video_visual_summary": "The video takes place at an indoor exhibition or conference, where a person is being filmed by another individual. The setting includes various booths and signs, with natural lighting illuminating the scene.",
+  "uncertainties": []
+}

@@ -1,0 +1,61 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "전달받은 시간 정보",
+      "visible_text": ["cremosa", "and second, flounder with a", "creamy oyster and lemon sauce"],
+      "objects": ["flounder", "oyster sauce", "lemon slice", "onions", "parsley"],
+      "brands_logos": [],
+      "scene": "a white plate with food on it",
+      "actions": ["displaying the dish", "text overlay"],
+      "visual_style": "close-up food shot with text overlay"
+    },
+    {
+      "frame_id": "FRAME_00031",
+      "frame_index": 2,
+      "timestamp_label": "26.1초 부근",
+      "visible_text": ["and second, flounder with a", "creamy oyster and lemon sauce"],
+      "objects": ["woman", "white plate", "fork", "knife", "table"],
+      "brands_logos": [],
+      "scene": "a woman eating at a table in a restaurant",
+      "actions": ["eating the food", "holding fork and knife"],
+      "visual_style": "real-life setting with natural lighting"
+    },
+    {
+      "frame_id": "FRAME_00032",
+      "frame_index": 3,
+      "timestamp_label": "27.167초 부근",
+      "visible_text": ["locura", "Absolutely insane!"],
+      "objects": ["white plate", "food remnants", "lemon slice"],
+      "brands_logos": [],
+      "scene": "an empty plate after eating",
+      "actions": ["finishing the meal"],
+      "visual_style": "close-up of an empty plate"
+    },
+    {
+      "frame_id": "FRAME_00033",
+      "frame_index": 4,
+      "timestamp_label": "28초 부근",
+      "visible_text": ["RECEITA", "receta", "Save this video and comment 'RECIPE'"],
+      "objects": ["recipe cards", "hand holding recipe card"],
+      "brands_logos": ["SALMARINO"],
+      "scene": "a close-up of recipe cards on a dark surface",
+      "actions": ["displaying recipe cards"],
+      "visual_style": "text overlay on recipe cards"
+    },
+    {
+      "frame_id": "FRAME_00034",
+      "frame_index": 5,
+      "timestamp_label": "30초 부근",
+      "visible_text": ["comenta", "Save this video and comment 'RECIPE'"],
+      "objects": ["recipe card for flounder with oyster cream sauce", "recipe card for sous-vide abalone with geu kelp"],
+      "brands_logos": ["SALMARINO"],
+      "scene": "a close-up of two recipe cards on a dark surface",
+      "actions": ["displaying recipe cards"],
+      "visual_style": "text overlay on recipe cards"
+    }
+  ],
+  "video_visual_summary": "The video showcases a culinary journey from the presentation of a dish to enjoying it, followed by sharing the recipe.",
+  "uncertainties": []
+}

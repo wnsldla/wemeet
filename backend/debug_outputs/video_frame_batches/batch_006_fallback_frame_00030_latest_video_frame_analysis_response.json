@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "25.5초",
+      "visible_text": ["lenguado", "and second, flounder with a", "creamy oyster and lemon sauce"],
+      "objects": ["사람", "큰 유리 그릇", "접시들", "식재료", "검은색 장갑"],
+      "brands_logos": ["불확실"],
+      "scene": "요리사가 요리를 준비하는 주방 환경",
+      "actions": ["조리 중인 요리사", "접시에 음식을 담고 있음"],
+      "visual_style": "자연스러운 조명, 실제 상황 촬영"
+    }
+  ],
+  "video_visual_summary": "이 영상은 요리사가 플랑드르 생선을 크림 굴 소스와 레몬 소스로 준비하는 모습을 보여줍니다.",
+  "uncertainties": []
+}

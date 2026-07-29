@@ -1,0 +1,16 @@
+{
+  "frames": [
+    {
+      "frame_index": 1,
+      "timestamp_label": "44초 부근",
+      "visible_text": ["completo", "and follow me to find out when the full video comes out"],
+      "objects": ["사람들", "가방", "배경 현수막", "이름표"],
+      "brands_logos": ["KOREA SEAFOOD SHOW", "aT 한국농수산식품유통공사", "해양수산부", "수협중앙회", "한국수산무역협회"],
+      "scene": "전시회나 컨벤션 같은 실내 장소에서 두 사람이 카메라를 향해 포즈를 취하고 있음.",
+      "actions": ["손 흔들기", "사진 찍기"],
+      "visual_style": "밝고 활기찬 분위기, 색채가 선명한 장면."
+    }
+  ],
+  "video_visual_summary": "이 영상은 'KOREA SEAFOOD SHOW'라는 행사에서 촬영되었으며, 두 명의 참가자가 카메라를 향해 손을 흔들며 포즈를 취하고 있습니다. 배경에는 다양한 관련 기관들의 로고와 텍스트가 보이며, 분위기는 밝고 활기찹니다.",
+  "uncertainties": []
+}

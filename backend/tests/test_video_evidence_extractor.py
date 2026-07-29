@@ -1,5 +1,6 @@
 import base64
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -36,6 +37,7 @@ def test_build_frame_analysis_messages_embeds_up_to_five_images(tmp_path):
         frame_paths,
         40.0,
         "프레임 분석 프롬프트",
+        frame_ids=["FRAME_00011", "FRAME_00012"],
     )
 
     assert messages[0] == {
@@ -47,6 +49,8 @@ def test_build_frame_analysis_messages_embeds_up_to_five_images(tmp_path):
     first_data_uri = messages[1]["content"][0]["dataUri"]["data"]
     assert first_data_uri.startswith("data:image/jpeg;base64,")
     assert base64.b64decode(first_data_uri.split(",", 1)[1]) == b"frame-0"
+    assert "frame_id=FRAME_00011" in messages[1]["content"][1]["text"]
+    assert "frame_id=FRAME_00012" in messages[2]["content"][1]["text"]
     assert "2초 부근" in messages[1]["content"][1]["text"]
     assert "10초 부근" in messages[2]["content"][1]["text"]
 
@@ -57,9 +61,16 @@ def test_build_frame_analysis_messages_downscales_oversized_frames(tmp_path):
     from PIL import Image
 
     frame_path = tmp_path / "sample_frame_01.jpg"
-    Image.new("RGB", (1080, 2400), (120, 60, 30)).save(frame_path, "JPEG")
+    Image.new("RGB", (1080, 2400), (120, 60, 30)).save(
+        frame_path,
+        "JPEG",
+    )
 
-    messages = build_frame_analysis_messages([frame_path], 40.0, "프롬프트")
+    messages = build_frame_analysis_messages(
+        [frame_path],
+        40.0,
+        "프롬프트",
+    )
 
     data_uri = messages[1]["content"][0]["dataUri"]["data"]
     assert data_uri.startswith("data:image/jpeg;base64,")
@@ -156,6 +167,7 @@ def test_enrich_video_evidence_uses_saved_mp4_frames(monkeypatch, tmp_path):
         {
             "frames": [
                 {
+                    "frame_id": "FRAME_00001",
                     "frame_index": 1,
                     "timestamp_label": "2초",
                     "visible_text": ["SOONSHOT"],
@@ -166,6 +178,7 @@ def test_enrich_video_evidence_uses_saved_mp4_frames(monkeypatch, tmp_path):
                     "visual_style": "밝음",
                 },
                 {
+                    "frame_id": "FRAME_00002",
                     "frame_index": 2,
                     "timestamp_label": "38초",
                     "visible_text": ["Watch now"],
@@ -200,6 +213,20 @@ def test_enrich_video_evidence_uses_saved_mp4_frames(monkeypatch, tmp_path):
         video_evidence_extractor,
         "_request_clova_content",
         fake_request,
+    )
+    samples = [
+        SimpleNamespace(
+            path=tmp_path / f"sample_frame_{index + 1:02d}.jpg",
+            timestamp_seconds=timestamp,
+            sources=("scene",),
+            scene_score=0.5,
+        )
+        for index, timestamp in enumerate((2.0, 38.0))
+    ]
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "extract_timeline_frames",
+        lambda _path: (samples, 40.0),
     )
     video = make_video(video_path)
 
@@ -269,6 +296,17 @@ def test_enrich_video_evidence_repairs_invalid_frame_json(monkeypatch, tmp_path)
         "_request_clova_content",
         fake_request,
     )
+    sample = SimpleNamespace(
+        path=tmp_path / "sample_frame_01.jpg",
+        timestamp_seconds=2.0,
+        sources=("interval",),
+        scene_score=None,
+    )
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "extract_timeline_frames",
+        lambda _path: ([sample], 40.0),
+    )
     video = make_video(video_path)
 
     enrich_video_evidence(video)
@@ -309,3 +347,367 @@ def test_salvage_frame_analysis_response_preserves_valid_frames():
         str(value).startswith("FRAME_JSON_PARTIALLY_SALVAGED:")
         for value in payload["uncertainties"]
     )
+
+
+def _request_frame_ids(request_body: dict) -> list[str]:
+    frame_ids: list[str] = []
+    for message in request_body["messages"][1:]:
+        text = message["content"][1]["text"]
+        match = re.search(r"frame_id=(FRAME_[0-9]{5})", text)
+        assert match is not None
+        frame_ids.append(match.group(1))
+    return frame_ids
+
+
+def _make_frame_response(frame_ids: list[str], summary: str) -> str:
+    return json.dumps(
+        {
+            "frames": [
+                {
+                    "frame_id": frame_id,
+                    "frame_index": index + 1,
+                    "timestamp_label": "model timestamp is ignored",
+                    "visible_text": [f"text-{frame_id}"],
+                    "objects": ["product"],
+                    "brands_logos": [],
+                    "scene": "product scene",
+                    "actions": [],
+                    "visual_style": "natural",
+                }
+                for index, frame_id in enumerate(frame_ids)
+            ],
+            "video_visual_summary": summary,
+            "uncertainties": [],
+        }
+    )
+
+
+def _make_timeline_samples(tmp_path: Path, count: int) -> list:
+    samples = []
+    for index in range(count):
+        frame_path = tmp_path / f"timeline_{index + 1:02d}.jpg"
+        frame_path.write_bytes(f"frame-{index}".encode())
+        samples.append(
+            SimpleNamespace(
+                path=frame_path,
+                timestamp_seconds=float(index),
+                sources=("scene",),
+                scene_score=0.5,
+            )
+        )
+    return samples
+
+
+def _configure_frame_analysis(monkeypatch, tmp_path: Path, fake_request) -> None:
+    prompt_path = tmp_path / "frame_prompt.txt"
+    prompt_path.write_text("Analyze every supplied image.", encoding="utf-8")
+    monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setattr(video_evidence_extractor, "FRAME_PROMPT_PATH", prompt_path)
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "RAW_FRAME_RESPONSE_PATH",
+        tmp_path / "raw.json",
+    )
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "_request_clova_content",
+        fake_request,
+    )
+
+
+def test_analyze_frames_keeps_single_batch_when_ids_match(
+    monkeypatch,
+    tmp_path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    samples = _make_timeline_samples(tmp_path, 5)
+    calls = []
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        frame_ids = _request_frame_ids(request_body)
+        calls.append(frame_ids)
+        return _make_frame_response(frame_ids, "complete batch")
+
+    _configure_frame_analysis(monkeypatch, tmp_path, fake_request)
+
+    _ocr_text, visual_evidence = video_evidence_extractor._analyze_frames(
+        make_video(video_path, duration_seconds=5.0),
+        samples,
+    )
+    payload = json.loads(visual_evidence)
+
+    assert calls == [[f"FRAME_{index:05d}" for index in range(1, 6)]]
+    assert payload["analysis_status"] == "success"
+    assert [frame["frame_id"] for frame in payload["frames"]] == calls[0]
+
+
+def test_analyze_frames_retries_every_frame_when_batch_omits_one(
+    monkeypatch,
+    tmp_path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    samples = _make_timeline_samples(tmp_path, 5)
+    calls = []
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        frame_ids = _request_frame_ids(request_body)
+        calls.append(frame_ids)
+        response_ids = frame_ids[:-1] if len(calls) == 1 else frame_ids
+        return _make_frame_response(response_ids, f"call-{len(calls)}")
+
+    _configure_frame_analysis(monkeypatch, tmp_path, fake_request)
+
+    _ocr_text, visual_evidence = video_evidence_extractor._analyze_frames(
+        make_video(video_path, duration_seconds=5.0),
+        samples,
+    )
+    payload = json.loads(visual_evidence)
+
+    expected_ids = [f"FRAME_{index:05d}" for index in range(1, 6)]
+    assert calls == [expected_ids] + [[frame_id] for frame_id in expected_ids]
+    assert payload["analysis_status"] == "success"
+    assert payload["analyzed_frame_count"] == 5
+    assert [frame["frame_id"] for frame in payload["frames"]] == expected_ids
+    assert payload["batch_summaries"][0]["analysis_mode"] == (
+        "individual_reanalysis"
+    )
+    debug_names = {
+        path.name
+        for path in (tmp_path / "video_frame_batches").iterdir()
+    }
+    assert len(debug_names) == 6
+    assert any("primary" in name for name in debug_names)
+    assert all(
+        any(frame_id.lower() in name for name in debug_names)
+        for frame_id in expected_ids
+    )
+
+
+def test_analyze_frames_retries_batch_with_wrong_frame_id(
+    monkeypatch,
+    tmp_path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    samples = _make_timeline_samples(tmp_path, 5)
+    calls = []
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        frame_ids = _request_frame_ids(request_body)
+        calls.append(frame_ids)
+        if len(calls) == 1:
+            response_ids = [*frame_ids[:-1], "FRAME_99999"]
+        else:
+            response_ids = frame_ids
+        return _make_frame_response(response_ids, f"call-{len(calls)}")
+
+    _configure_frame_analysis(monkeypatch, tmp_path, fake_request)
+
+    _ocr_text, visual_evidence = video_evidence_extractor._analyze_frames(
+        make_video(video_path, duration_seconds=5.0),
+        samples,
+    )
+    payload = json.loads(visual_evidence)
+
+    assert len(calls) == 6
+    assert payload["analysis_status"] == "success"
+    assert [frame["frame_id"] for frame in payload["frames"]] == [
+        f"FRAME_{index:05d}" for index in range(1, 6)
+    ]
+    assert any(
+        value.startswith("FRAME_BATCH_IDENTITY_MISMATCH:")
+        for value in payload["uncertainties"]
+    )
+
+
+def test_analyze_frames_preserves_only_failed_individual_retry(
+    monkeypatch,
+    tmp_path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    samples = _make_timeline_samples(tmp_path, 5)
+    calls = []
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        frame_ids = _request_frame_ids(request_body)
+        calls.append(frame_ids)
+        if frame_ids == ["FRAME_00003"]:
+            raise video_evidence_extractor.VideoEvaluationError(
+                "single frame failed"
+            )
+        response_ids = frame_ids[:-1] if len(calls) == 1 else frame_ids
+        return _make_frame_response(response_ids, f"call-{len(calls)}")
+
+    _configure_frame_analysis(monkeypatch, tmp_path, fake_request)
+
+    _ocr_text, visual_evidence = video_evidence_extractor._analyze_frames(
+        make_video(video_path, duration_seconds=5.0),
+        samples,
+    )
+    payload = json.loads(visual_evidence)
+
+    assert len(calls) == 6
+    assert payload["analysis_status"] == "partial"
+    assert payload["analyzed_frame_count"] == 4
+    assert [
+        frame["frame_id"]
+        for frame in payload["frames"]
+        if frame["analysis_status"] == "failed"
+    ] == ["FRAME_00003"]
+    assert payload["batch_errors"] == [
+        {
+            "batch_index": 1,
+            "frame_indexes": [3],
+            "frame_ids": ["FRAME_00003"],
+            "reanalysis_mode": "individual",
+            "error": "single frame failed",
+        }
+    ]
+
+
+def test_analyze_frames_sends_twelve_frames_as_five_five_two(
+    monkeypatch,
+    tmp_path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    prompt_path = tmp_path / "frame_prompt.txt"
+    prompt_path.write_text("Analyze every supplied image.", encoding="utf-8")
+    samples = []
+    for index in range(12):
+        frame_path = tmp_path / f"timeline_{index + 1:02d}.jpg"
+        frame_path.write_bytes(f"frame-{index}".encode())
+        samples.append(
+            SimpleNamespace(
+                path=frame_path,
+                timestamp_seconds=index * 1.25,
+                sources=("interval",),
+                scene_score=None,
+            )
+        )
+    calls = []
+
+    def fake_request(_base_url, model, _api_key, request_body):
+        image_count = len(request_body["messages"]) - 1
+        calls.append((model, image_count))
+        return _make_frame_response(
+            _request_frame_ids(request_body),
+            f"batch-{len(calls)}",
+        )
+
+    monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setattr(video_evidence_extractor, "FRAME_PROMPT_PATH", prompt_path)
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "RAW_FRAME_RESPONSE_PATH",
+        tmp_path / "raw.json",
+    )
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "_request_clova_content",
+        fake_request,
+    )
+    video = make_video(video_path, duration_seconds=20.0)
+
+    _ocr_text, visual_evidence = video_evidence_extractor._analyze_frames(
+        video,
+        samples,
+    )
+    payload = json.loads(visual_evidence)
+
+    assert calls == [("HCX-005", 5), ("HCX-005", 5), ("HCX-005", 2)]
+    assert payload["analysis_status"] == "success"
+    assert payload["batch_count"] == 3
+    assert len(payload["frames"]) == 12
+    assert [frame["frame_index"] for frame in payload["frames"]] == list(
+        range(1, 13)
+    )
+    assert payload["frames"][7]["timestamp_seconds"] == 8.75
+    assert payload["frames"][7]["timestamp_label"] == "00:08.750"
+
+
+def test_analyze_frames_keeps_successful_batches_when_one_batch_fails(
+    monkeypatch,
+    tmp_path,
+):
+    video_path = tmp_path / "sample.mp4"
+    video_path.write_bytes(b"fake-mp4")
+    prompt_path = tmp_path / "frame_prompt.txt"
+    prompt_path.write_text("Analyze every supplied image.", encoding="utf-8")
+    samples = []
+    for index in range(12):
+        frame_path = tmp_path / f"timeline_{index + 1:02d}.jpg"
+        frame_path.write_bytes(f"frame-{index}".encode())
+        samples.append(
+            SimpleNamespace(
+                path=frame_path,
+                timestamp_seconds=float(index),
+                sources=("scene",),
+                scene_score=0.4,
+            )
+        )
+    call_count = 0
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        nonlocal call_count
+        call_count += 1
+        if call_count == 2:
+            raise video_evidence_extractor.VideoEvaluationError(
+                "second batch failed"
+            )
+        return _make_frame_response(
+            _request_frame_ids(request_body),
+            f"batch-{call_count}",
+        )
+
+    monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setattr(video_evidence_extractor, "FRAME_PROMPT_PATH", prompt_path)
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "RAW_FRAME_RESPONSE_PATH",
+        tmp_path / "raw.json",
+    )
+    monkeypatch.setattr(
+        video_evidence_extractor,
+        "_request_clova_content",
+        fake_request,
+    )
+    video = make_video(video_path, duration_seconds=12.0)
+
+    _ocr_text, visual_evidence = video_evidence_extractor._analyze_frames(
+        video,
+        samples,
+    )
+    payload = json.loads(visual_evidence)
+
+    assert call_count == 3
+    assert payload["analysis_status"] == "partial"
+    assert payload["successful_batch_count"] == 2
+    assert payload["batch_errors"][0]["frame_indexes"] == [6, 7, 8, 9, 10]
+    assert all(
+        frame["analysis_status"] == "failed"
+        for frame in payload["frames"][5:10]
+    )
+    assert payload["frames"][10]["analysis_status"] == "success"
+
+
+def test_replace_automatic_evidence_updates_stale_timeline():
+    existing = (
+        "operator note\n\n"
+        f"{AUTO_FRAME_ANALYSIS_MARKER}\n"
+        '{"analysis_status":"old"}'
+    )
+
+    updated = video_evidence_extractor._replace_automatic_evidence(
+        existing,
+        AUTO_FRAME_ANALYSIS_MARKER,
+        '{"analysis_status":"success"}',
+    )
+
+    assert updated.startswith("operator note")
+    assert updated.count(AUTO_FRAME_ANALYSIS_MARKER) == 1
+    assert '"analysis_status":"old"' not in updated
+    assert '"analysis_status":"success"' in updated

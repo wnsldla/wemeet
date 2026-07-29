@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "35.1s",
+      "visible_text": ["final", "At the end, I was interviewed for this Korean YouTube channel,"],
+      "objects": ["person", "camera on tripod", "booth with A05 sign"],
+      "brands_logos": ["A05"],
+      "scene": "An indoor event or exhibition space with modern architecture.",
+      "actions": ["interviewing", "holding a microphone"],
+      "visual_style": "Natural lighting and colors."
+    }
+  ],
+  "video_visual_summary": "The video features an interview at an indoor event, with a focus on modern architecture and a booth labeled 'A05'.",
+  "uncertainties": []
+}

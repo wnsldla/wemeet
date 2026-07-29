@@ -44,6 +44,15 @@ def test_complete_demo_flow(client, monkeypatch):
     )
     assert upload_response.status_code == 201
     video_id = upload_response.json()["id"]
+    uploaded_video_path = Path(upload_response.json()["file_path"])
+    frame_evidence_path = (
+        uploaded_video_path.parent
+        / f"{uploaded_video_path.stem}_frame_evidence.json"
+    )
+    frame_evidence_path.write_text(
+        '{"analysis_status":"success","frames":[]}',
+        encoding="utf-8",
+    )
 
     analyze_response = client.post(f"/videos/{video_id}/analyze")
     assert analyze_response.status_code == 200
@@ -66,6 +75,7 @@ def test_complete_demo_flow(client, monkeypatch):
     downloaded = download_response.json()
     assert downloaded["evaluation_status"] == "success"
     assert downloaded["evaluation_error"] is None
+    assert downloaded["frame_analysis"]["analysis_status"] == "success"
     assert len(downloaded["items"]) == 5
 
 

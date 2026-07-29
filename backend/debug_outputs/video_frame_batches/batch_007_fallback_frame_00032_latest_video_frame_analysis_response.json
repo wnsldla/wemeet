@@ -1,0 +1,17 @@
+{
+  "frames": [
+    {
+      "frame_id": "FRAME_00001",
+      "frame_index": 1,
+      "timestamp_label": "27.167초",
+      "visible_text": ["and second, flounder with a", "creamy oyster and lemon sauce"],
+      "objects": ["접시", "포크", "음식", "레몬 조각"],
+      "brands_logos": [],
+      "scene": "식당 내부, 사람들이 식사 중인 모습",
+      "actions": ["음식을 자르고 있음", "식사 준비 중"],
+      "visual_style": "자연스러운 조명, 일상적인 분위기"
+    }
+  ],
+  "video_visual_summary": "이 영상에는 식당에서 식사를 준비하는 여성이 등장하며, 그녀는 접시에 담긴 음식을 포크로 자르고 있습니다.",
+  "uncertainties": []
+}
