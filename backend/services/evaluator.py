@@ -107,6 +107,10 @@ def evaluate_item(item, video, campaign) -> EvaluationOutcome:
 
     if group == "other_brand_exposure":
         source = _normalized(video.detected_objects_text)
+        if not source:
+            return _review(
+                "타 브랜드 노출 여부를 판단할 시각 분석 증거가 없습니다."
+            )
         indicators = ("competitor", "other_brand", "other brand", "타브랜드", "타 브랜드", "경쟁사", "다른 브랜드")
         found = next((word for word in indicators if _normalized(word) in source), None)
         if found:
@@ -125,6 +129,10 @@ def evaluate_item(item, video, campaign) -> EvaluationOutcome:
             targets = [word for word in ("욕설", "비속어") if word in requirement]
         if not targets:
             return _review("금지 대상 표현을 요구사항에서 구체적으로 추출할 수 없습니다.")
+        if not source:
+            return _review(
+                "금지 표현 포함 여부를 판단할 자막, 음성 전사 또는 OCR 증거가 없습니다."
+            )
         found = next((target for target in targets if _normalized(target) in source), None)
         if found:
             return _failure(item, f"입력 텍스트에서 금지 표현 '{found}'이 발견되었습니다.", "PROHIBITED_EXPRESSION", 0.9)
@@ -148,6 +156,11 @@ def evaluate_item(item, video, campaign) -> EvaluationOutcome:
         reason = "MISSING_REQUIRED_PHRASE"
     else:
         return _review(f"지원하지 않는 평가 방식 '{method}'입니다.")
+
+    if method in {"asr", "ocr", "vision_ai"} and not source:
+        return _review(
+            f"{source_name}가 비어 있어 필수 요구사항의 충족 여부를 판단할 수 없습니다."
+        )
 
     found = next((target for target in targets if _normalized(target) in source), None)
     if found:

@@ -40,6 +40,12 @@ def client(tmp_path, monkeypatch):
     upload_dir = tmp_path / "uploads"
     upload_dir.mkdir()
     monkeypatch.setattr(videos, "UPLOAD_DIR", upload_dir)
+    monkeypatch.setenv("VIDEO_FRAME_ANALYSIS", "off")
+    # Most legacy API-flow tests use small placeholder byte strings instead of
+    # real MP4 fixtures. Keep those tests focused on the API/DB behavior; the
+    # strict production inspector has dedicated tests in
+    # test_video_upload_validation.py.
+    monkeypatch.setattr(videos, "_inspect_uploaded_mp4", lambda _path: 30.0)
     monkeypatch.setattr(
         guidelines,
         "normalize_with_clova",

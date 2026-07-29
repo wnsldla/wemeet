@@ -427,8 +427,13 @@ def _strip_code_fence(content: str) -> str:
 
 
 def _write_debug_response(path: Path, content: str) -> None:
-    DEBUG_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    path.write_text(_strip_code_fence(content), encoding="utf-8")
+    try:
+        DEBUG_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(_strip_code_fence(content), encoding="utf-8")
+    except OSError:
+        # Debug artifacts must never turn an otherwise valid evaluation into
+        # a failed evaluation.
+        pass
 
 
 def parse_evaluation_response(content: str, guideline_items: list) -> list[EvaluationOutcome]:
@@ -583,7 +588,7 @@ def _salvage_evaluation_responses(
                 continue
             result_by_id[item_id] = parsed[0]
 
-    if not found_items_array:
+    if not found_items_array or not result_by_id:
         return None
 
     outcomes: list[EvaluationOutcome] = []
@@ -755,11 +760,16 @@ def _request_clova_content(
         message = payload.get("status", {}).get("message") or "알 수 없는 오류"
         raise VideoEvaluationError(f"CLOVA 영상 평가 오류: {message}")
     result = payload.get("result", {})
-    if result.get("finishReason") == "length":
-        raise VideoEvaluationError("영상 평가 출력이 길이 제한으로 잘렸습니다.")
     content = result.get("message", {}).get("content", "")
     if not content:
+        if result.get("finishReason") == "length":
+            raise VideoEvaluationError(
+                "영상 평가 출력이 길이 제한으로 잘렸고 보존할 응답도 없습니다."
+            )
         raise VideoEvaluationError("CLOVA가 영상 평가 결과를 반환하지 않았습니다.")
+    # A length-limited response can still contain complete item objects.
+    # Return the received prefix so the normal parser/repair/salvage path can
+    # preserve valid items and move only missing or malformed items to review.
     return content
 
 

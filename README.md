@@ -100,9 +100,14 @@ CLOVA_STUDIO_MODEL=HCX-007
 VIDEO_EVALUATION_PROVIDER=auto
 VIDEO_FRAME_ANALYSIS=auto
 VIDEO_FRAME_MODEL=HCX-005
+VIDEO_MAX_UPLOAD_BYTES=524288000
+VIDEO_MAX_FRAME_UPLOAD_BYTES=5242880
+VIDEO_MAX_DURATION_SECONDS=600
+VIDEO_UPLOAD_PROBE_TIMEOUT_SECONDS=60
+VIDEO_FFMPEG_TIMEOUT_SECONDS=120
 VIDEO_TIMELINE_INTERVAL_SECONDS=2
 VIDEO_TIMELINE_SCENE_THRESHOLD=0.3
-VIDEO_TIMELINE_MAX_FRAMES=60
+VIDEO_TIMELINE_MAX_FRAMES=120
 
 # 음성 자동 전사가 필요할 때만 추가
 CLOVA_SPEECH_INVOKE_URL=https://clovaspeech-gw.ncloud.com/recognizer/upload
@@ -112,7 +117,7 @@ CLOVA_SPEECH_LANGUAGE=ko-KR
 
 기본 호출 주소와 출력 토큰 설정은 `.env.example`에 준비되어 있습니다. CLOVA는 `guideline_normalization_prompt.txt`에 정의된 18개 필드 JSON 배열을 반환하며, `pass_condition`과 `fail_condition`을 포함한 판정 기준까지 서버가 검증해 수정 화면에 저장합니다. 문서 정규화 호출이나 JSON 검증에 실패하면 로컬 규칙으로 수정 가능한 임시 항목을 만들고 체크리스트 화면으로 계속 진행합니다. 스캔 이미지 OCR은 사용하지 않으므로 PDF에 선택 가능한 텍스트가 포함되어 있어야 합니다.
 
-`requirements.txt`의 `imageio-ffmpeg`가 Windows·macOS·Linux용 FFmpeg 실행 파일을 함께 제공하므로 보통 별도 설치는 필요 없습니다. 서버에 설치된 FFmpeg를 직접 사용하려면 `VIDEO_FFMPEG_PATH`에 실행 파일 경로를 지정할 수 있습니다. 추출 간격, 장면 변화 민감도, 최대 프레임 수 등은 `.env.example`의 `VIDEO_TIMELINE_*` 설정으로 조정합니다.
+`requirements.txt`의 `imageio-ffmpeg`가 Windows·macOS·Linux용 FFmpeg 실행 파일을 함께 제공하므로 보통 별도 설치는 필요 없습니다. 서버에 설치된 FFmpeg를 직접 사용하려면 `VIDEO_FFMPEG_PATH`에 실행 파일 경로를 지정할 수 있습니다. 업로드는 기본 500MB·10분으로 제한되며 서버가 실제 MP4 컨테이너, 비디오 스트림, 재생시간을 확인합니다. 수동 대표 프레임도 기본 5MB로 제한하고 실제 JPEG·PNG·WEBP 구조와 확장자 일치를 확인합니다. 추출 간격, 장면 변화 민감도, 최대 120프레임과 FFmpeg 제한시간은 `.env.example`의 `VIDEO_*` 설정으로 조정합니다. 프레임은 HCX-005에 5장씩 전달되고 해당 묶음의 정상·복구·실패 처리가 끝나면 서버에서 즉시 삭제됩니다. 배포 환경에서는 프록시나 웹 서버에도 동일한 요청 본문 크기 제한을 설정하세요.
 
 영상 평가는 `VIDEO_EVALUATION_PROVIDER=auto`일 때 API 키가 있으면 프레임 타임라인 분석 결과, 선택적 음성 전사, 캠페인의 정규화 JSON, 기본 평가 프롬프트, 화면에서 입력한 캠페인 프롬프트를 CLOVA에 전달합니다. 프레임 묶음 하나가 실패해도 성공한 묶음은 버리지 않고 `analysis_status=partial`과 실패 구간을 JSON에 보존합니다. API 키가 없으면 기존 로컬 규칙 평가를 사용합니다. `CLOVA_SPEECH_*`를 설정하지 않아도 영상 프레임 평가는 동작하며, 음성 대본은 화면에서 보조 입력할 수 있습니다.
 

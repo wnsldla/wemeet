@@ -1,4 +1,11 @@
+import base64
 from pathlib import Path
+
+
+VALID_PNG_BYTES = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+    "+A8AAQUBAScY42YAAAAASUVORK5CYII="
+)
 
 
 def test_complete_demo_flow(client, monkeypatch):
@@ -45,14 +52,6 @@ def test_complete_demo_flow(client, monkeypatch):
     assert upload_response.status_code == 201
     video_id = upload_response.json()["id"]
     uploaded_video_path = Path(upload_response.json()["file_path"])
-    frame_evidence_path = (
-        uploaded_video_path.parent
-        / f"{uploaded_video_path.stem}_frame_evidence.json"
-    )
-    frame_evidence_path.write_text(
-        '{"analysis_status":"success","frames":[]}',
-        encoding="utf-8",
-    )
 
     analyze_response = client.post(f"/videos/{video_id}/analyze")
     assert analyze_response.status_code == 200
@@ -65,6 +64,14 @@ def test_complete_demo_flow(client, monkeypatch):
     get_result_response = client.get(f"/videos/{video_id}/result")
     assert get_result_response.status_code == 200
     assert get_result_response.json() == result
+    frame_evidence_path = (
+        uploaded_video_path.parent
+        / f"{uploaded_video_path.stem}_frame_evidence.json"
+    )
+    frame_evidence_path.write_text(
+        '{"analysis_status":"success","frames":[]}',
+        encoding="utf-8",
+    )
 
     download_response = client.get(f"/videos/{video_id}/evaluation.json")
     assert download_response.status_code == 200
@@ -94,8 +101,8 @@ def test_video_upload_saves_browser_extracted_frames(client):
         f"/campaigns/{campaign_id}/videos",
         files=[
             ("file", ("sample.mp4", b"fake-video-data", "video/mp4")),
-            ("frames", ("frame_01.jpg", b"jpeg-one", "image/jpeg")),
-            ("frames", ("frame_02.jpg", b"jpeg-two", "image/jpeg")),
+            ("frames", ("frame_01.png", VALID_PNG_BYTES, "image/png")),
+            ("frames", ("frame_02.png", VALID_PNG_BYTES, "image/png")),
         ],
         data={"duration_seconds": "12.5"},
     )
@@ -105,7 +112,7 @@ def test_video_upload_saves_browser_extracted_frames(client):
     assert video_path.exists()
     frame_paths = sorted(video_path.parent.glob(f"{video_path.stem}_frame_*"))
     assert len(frame_paths) == 2
-    assert frame_paths[0].read_bytes() == b"jpeg-one"
+    assert frame_paths[0].read_bytes() == VALID_PNG_BYTES
 
 
 def test_video_evaluation_failure_is_saved_and_downloadable(
@@ -160,3 +167,89 @@ def test_video_evaluation_failure_is_saved_and_downloadable(
     assert downloaded["evaluation_status"] == "failed"
     assert downloaded["evaluation_error"] == "CLOVA 응답 JSON 형식 오류"
     assert downloaded["items"][0]["status"] == "HUMAN_REVIEW"
+
+
+def test_video_without_checklist_still_gets_downloadable_failure_result(client):
+    campaign_response = client.post(
+        "/campaigns",
+        json={
+            "name": "체크리스트 없음 테스트",
+            "brand_name": "SOONSHOT",
+            "product_name": "순샷",
+        },
+    )
+    campaign_id = campaign_response.json()["id"]
+    upload_response = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files={"file": ("no-checklist.mp4", b"fake-video-data", "video/mp4")},
+    )
+    video_id = upload_response.json()["id"]
+
+    analyze_response = client.post(f"/videos/{video_id}/analyze")
+
+    assert analyze_response.status_code == 200
+    result = analyze_response.json()
+    assert result["video_result"]["evaluation_status"] == "failed"
+    assert result["video_result"]["final_verdict"] == "human_review"
+    assert "체크리스트" in result["video_result"]["evaluation_error"]
+    assert result["item_results"] == []
+
+    result_response = client.get(f"/videos/{video_id}/result")
+    assert result_response.status_code == 200
+    assert result_response.json() == result
+
+    download_response = client.get(f"/videos/{video_id}/evaluation.json")
+    assert download_response.status_code == 200
+    assert download_response.headers["cache-control"] == "no-store"
+    assert download_response.json()["evaluation_status"] == "failed"
+    assert download_response.json()["items"] == []
+
+
+def test_unexpected_frame_error_replaces_stale_sidecar_and_is_downloadable(
+    client,
+    monkeypatch,
+):
+    from routers import videos
+
+    campaign_response = client.post(
+        "/campaigns",
+        json={
+            "name": "예상 밖 오류 보존 테스트",
+            "brand_name": "SOONSHOT",
+            "product_name": "앱",
+        },
+    )
+    campaign_id = campaign_response.json()["id"]
+    client.post(
+        f"/campaigns/{campaign_id}/guidelines/normalize",
+        json={"raw_guideline_text": "영상에서 제품명을 언급해야 한다."},
+    )
+    upload_response = client.post(
+        f"/campaigns/{campaign_id}/videos",
+        files={"file": ("unexpected.mp4", b"fake-video-data", "video/mp4")},
+    )
+    video_id = upload_response.json()["id"]
+    video_path = Path(upload_response.json()["file_path"])
+    evidence_path = (
+        video_path.parent / f"{video_path.stem}_frame_evidence.json"
+    )
+    evidence_path.write_text(
+        '{"analysis_status":"success","frames":[{"scene":"stale"}]}',
+        encoding="utf-8",
+    )
+
+    def fail_with_os_error(_video):
+        raise OSError("disk is temporarily unavailable")
+
+    monkeypatch.setattr(videos, "enrich_video_evidence", fail_with_os_error)
+
+    analyze_response = client.post(f"/videos/{video_id}/analyze")
+
+    assert analyze_response.status_code == 200
+    assert analyze_response.json()["video_result"]["evaluation_status"] == "failed"
+    download = client.get(f"/videos/{video_id}/evaluation.json").json()
+    assert download["frame_analysis"]["analysis_status"] == "failed"
+    assert all(
+        frame.get("scene") != "stale"
+        for frame in download["frame_analysis"]["frames"]
+    )

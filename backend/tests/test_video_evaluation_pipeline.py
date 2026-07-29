@@ -353,6 +353,37 @@ def test_partial_clova_result_keeps_valid_item_and_reviews_only_invalid_item():
     assert outcomes[1].rejection_reason_code == "CLOVA_ITEM_RESPONSE_INVALID"
 
 
+def test_salvage_rejects_empty_items_array():
+    outcomes = video_evaluation_pipeline._salvage_evaluation_responses(
+        ['{"items": []}'],
+        [make_item("1")],
+    )
+
+    assert outcomes is None
+
+
+def test_salvage_rejects_response_when_all_items_are_malformed():
+    content = json.dumps(
+        {
+            "items": [
+                {
+                    "item_id": "1",
+                    "status": "UNKNOWN",
+                    "evidence_text": "",
+                    "confidence": "invalid",
+                }
+            ]
+        }
+    )
+
+    outcomes = video_evaluation_pipeline._salvage_evaluation_responses(
+        [content],
+        [make_item("1")],
+    )
+
+    assert outcomes is None
+
+
 def test_partial_salvage_accepts_legacy_csv_response():
     content = (
         "item_id,is_approved,evidence_text,rejection_reason_code\n"
@@ -458,6 +489,49 @@ def test_clova_provider_runs_prompt_json_pipeline(monkeypatch, tmp_path):
     assert captured["request_body"]["responseFormat"]["type"] == "json"
     assert "thinking" not in captured["request_body"]
     assert (tmp_path / "raw.json").exists()
+
+
+def test_clova_provider_fails_when_original_and_repair_have_no_valid_items(
+    monkeypatch,
+    tmp_path,
+):
+    calls = []
+
+    def fake_request(_base_url, _model, _api_key, request_body):
+        calls.append(request_body)
+        return '{"items": []}'
+
+    monkeypatch.setenv("VIDEO_EVALUATION_PROVIDER", "clova")
+    monkeypatch.setenv("CLOVA_STUDIO_API_KEY", "nv-test-key")
+    monkeypatch.setenv("VIDEO_EVALUATION_MODEL", "HCX-007")
+    monkeypatch.setattr(video_evaluation_pipeline, "_request_clova_content", fake_request)
+    monkeypatch.setattr(
+        video_evaluation_pipeline,
+        "RAW_EVALUATION_RESPONSE_PATH",
+        tmp_path / "raw.json",
+    )
+    monkeypatch.setattr(
+        video_evaluation_pipeline,
+        "REPAIRED_EVALUATION_RESPONSE_PATH",
+        tmp_path / "repair.json",
+    )
+
+    with pytest.raises(VideoEvaluationError):
+        run_video_evaluation([make_item()], make_video(), campaign)
+
+    assert len(calls) == 2
+
+
+def test_debug_response_write_failure_does_not_fail_evaluation(monkeypatch, tmp_path):
+    def fail_write_text(*_args, **_kwargs):
+        raise PermissionError("read-only debug directory")
+
+    monkeypatch.setattr(type(tmp_path), "write_text", fail_write_text)
+
+    video_evaluation_pipeline._write_debug_response(
+        tmp_path / "response.json",
+        '{"items": []}',
+    )
 
 
 def test_clova_provider_keeps_valid_legacy_csv_decision_without_remote_repair(
@@ -676,6 +750,53 @@ def test_clova_request_raises_after_exhausting_rate_limit_retries(monkeypatch):
             {"messages": []},
         )
     assert "429" in exc_info.value.detail
+
+
+def test_clova_request_preserves_content_when_finish_reason_is_length(
+    monkeypatch,
+):
+    request = httpx.Request(
+        "POST",
+        "https://clovastudio.stream.ntruss.com/v3/chat-completions/HCX-007",
+    )
+    partial_content = (
+        '{"items":[{"item_id":"ITEM_001","status":"PASS",'
+        '"evidence_text":"확인됨","rejection_reason_code":null,'
+        '"confidence":0.9}'
+    )
+
+    class FakeClient:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, _exc_type, _exc, _traceback):
+            return False
+
+        def post(self, _url, headers, json):
+            return httpx.Response(
+                200,
+                request=request,
+                json={
+                    "status": {"code": "20000"},
+                    "result": {
+                        "finishReason": "length",
+                        "message": {"content": partial_content},
+                    },
+                },
+            )
+
+    monkeypatch.setattr(
+        video_evaluation_pipeline.httpx,
+        "Client",
+        lambda timeout: FakeClient(),
+    )
+
+    assert video_evaluation_pipeline._request_clova_content(
+        "https://clovastudio.stream.ntruss.com",
+        "HCX-007",
+        "nv-test-key",
+        {"messages": []},
+    ) == partial_content
 
 
 def test_video_evaluation_prompt_requests_json_only():

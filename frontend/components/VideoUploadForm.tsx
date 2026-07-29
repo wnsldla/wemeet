@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { fetchJson } from "@/lib/api";
 import type { FullResult, Video } from "@/lib/types";
@@ -11,6 +12,7 @@ import type { FullResult, Video } from "@/lib/types";
 // Space CLOVA requests out between videos so a large batch doesn't burst past
 // the rate limit (HTTP 429). The backend still retries, this just smooths it.
 const BETWEEN_VIDEO_DELAY_MS = 2000;
+const VIDEO_METADATA_TIMEOUT_MS = 5000;
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,7 +25,13 @@ const VERDICT_LABEL: Record<string, string> = {
   human_review: "사람 검수 필요",
 };
 
-type ItemStage = "queued" | "uploading" | "analyzing" | "done" | "error";
+type ItemStage =
+  | "queued"
+  | "uploading"
+  | "analyzing"
+  | "done"
+  | "failed"
+  | "error";
 
 type UploadItem = {
   key: string;
@@ -41,7 +49,13 @@ function waitForMediaEvent(
   eventName: "loadedmetadata",
 ): Promise<void> {
   return new Promise((resolve, reject) => {
+    const timeoutId = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("브라우저 영상 정보 판독 시간이 초과되었습니다."));
+    }, VIDEO_METADATA_TIMEOUT_MS);
+
     function cleanup() {
+      window.clearTimeout(timeoutId);
       video.removeEventListener(eventName, handleSuccess);
       video.removeEventListener("error", handleError);
     }
@@ -65,16 +79,24 @@ async function readVideoDuration(file: File): Promise<number | null> {
   video.preload = "metadata";
   video.muted = true;
   video.playsInline = true;
-  video.src = objectUrl;
 
   try {
-    await waitForMediaEvent(video, "loadedmetadata");
+    const metadataReady = waitForMediaEvent(video, "loadedmetadata");
+    video.src = objectUrl;
+    video.load();
+    await metadataReady;
     return (
       Number.isFinite(video.duration) && video.duration > 0
         ? video.duration
         : null
     );
+  } catch {
+    // Browser metadata is advisory only. The server performs the authoritative
+    // MP4/container/duration validation, so a browser codec mismatch must not
+    // block an otherwise valid upload.
+    return null;
   } finally {
+    video.pause();
     video.removeAttribute("src");
     video.load();
     URL.revokeObjectURL(objectUrl);
@@ -83,6 +105,7 @@ async function readVideoDuration(file: File): Promise<number | null> {
 
 
 export default function VideoUploadForm({ campaignId }: { campaignId: number }) {
+  const router = useRouter();
   const [files, setFiles] = useState<File[]>([]);
   const [items, setItems] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
@@ -94,7 +117,7 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
     );
   }
 
-  async function processFile(file: File, key: string) {
+  async function processFile(file: File, key: string): Promise<number | null> {
     updateItem(key, { stage: "uploading", message: "MP4를 업로드하는 중…" });
     const body = new FormData();
     body.append("file", file);
@@ -116,17 +139,26 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
         method: "POST",
         body: JSON.stringify({ prompt_text: "" }),
       });
+      const evaluationFailed =
+        result.video_result.evaluation_status === "failed";
       updateItem(key, {
-        stage: "done",
+        stage: evaluationFailed ? "failed" : "done",
+        videoId: result.video_result.video_id,
         verdict: result.video_result.final_verdict,
         score: result.video_result.score,
-        message: result.video_result.summary_text,
+        message: evaluationFailed
+          ? result.video_result.evaluation_error ??
+            result.video_result.summary_text
+          : result.video_result.summary_text,
       });
+      return result.video_result.video_id;
     } catch (caught) {
       updateItem(key, {
         stage: "error",
+        videoId: null,
         message: caught instanceof Error ? caught.message : "영상을 처리하지 못했습니다.",
       });
+      return null;
     }
   }
 
@@ -148,14 +180,21 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
     setItems((current) => [...newItems, ...current]);
     setFiles([]);
 
+    let singleResultVideoId: number | null = null;
     for (let index = 0; index < files.length; index += 1) {
-      await processFile(files[index], newItems[index].key);
+      const resultVideoId = await processFile(files[index], newItems[index].key);
+      if (files.length === 1) {
+        singleResultVideoId = resultVideoId;
+      }
       if (index < files.length - 1) {
         await delay(BETWEEN_VIDEO_DELAY_MS);
       }
     }
 
     setBusy(false);
+    if (singleResultVideoId !== null) {
+      router.push(`/videos/${singleResultVideoId}/result`);
+    }
   }
 
   return (
@@ -169,7 +208,7 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
           <input
             required={files.length === 0}
             type="file"
-            accept="video/*"
+            accept=".mp4,video/mp4"
             multiple
             onChange={(event) => setFiles(Array.from(event.target.files ?? []))}
           />
@@ -202,12 +241,16 @@ export default function VideoUploadForm({ campaignId }: { campaignId: number }) 
                       <Link className="button button-ghost button-small" href={`/videos/${item.videoId}/result`}>결과 보기</Link>
                     )}
                   </>
+                ) : item.stage === "failed" ? (
+                  <>
+                    <span className="history-verdict verdict-human_review">자동 평가 실패 · 사람 검수 필요</span>
+                    {item.videoId !== null && (
+                      <Link className="button button-ghost button-small" href={`/videos/${item.videoId}/result`}>실패 결과 보기</Link>
+                    )}
+                  </>
                 ) : item.stage === "error" ? (
                   <>
-                    <span className="history-verdict verdict-fail">실패</span>
-                    {item.videoId !== null && (
-                      <Link className="button button-ghost button-small" href={`/videos/${item.videoId}/result`}>결과 보기</Link>
-                    )}
+                    <span className="history-verdict verdict-fail">요청 실패</span>
                   </>
                 ) : (
                   <span className="history-verdict verdict-pending">

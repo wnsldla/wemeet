@@ -3,6 +3,8 @@ import io
 import json
 import os
 import re
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -34,6 +36,8 @@ MAX_FRAME_COUNT = MAX_IMAGES_PER_REQUEST
 MAX_FRAME_DIMENSION = 1280
 MAX_FRAME_BYTES = 5 * 1024 * 1024
 AUTO_FRAME_OCR_MARKER = "[AUTO_FRAME_OCR]"
+_VIDEO_FRAME_LOCKS: dict[str, threading.Lock] = {}
+_VIDEO_FRAME_LOCKS_GUARD = threading.Lock()
 FRAME_ARRAY_FIELDS = (
     "visible_text",
     "objects",
@@ -41,6 +45,47 @@ FRAME_ARRAY_FIELDS = (
     "actions",
     "uncertainties",
 )
+FRAME_PLACEHOLDER_TEXTS = {
+    "",
+    "-",
+    "--",
+    "n/a",
+    "na",
+    "none",
+    "null",
+    "unknown",
+    "unavailable",
+    "not available",
+    "not applicable",
+    "not detected",
+    "not observed",
+    "not visible",
+    "unable to determine",
+    "cannot determine",
+    "cannot analyze",
+    "indeterminate",
+    "unclear",
+    "no information",
+    "없음",
+    "해당 없음",
+    "정보 없음",
+    "알 수 없음",
+    "미상",
+    "확인 불가",
+    "식별 불가",
+    "판독 불가",
+    "분석 불가",
+    "판단 불가",
+    "관찰 불가",
+    "확인되지 않음",
+    "식별되지 않음",
+    "관찰되지 않음",
+    "텍스트 없음",
+    "객체 없음",
+    "브랜드 없음",
+    "로고 없음",
+    "동작 없음",
+}
 FRAME_RESPONSE_SCHEMA = {
     "type": "object",
     "properties": {
@@ -101,6 +146,10 @@ FRAME_RESPONSE_SCHEMA = {
         "uncertainties",
     ],
 }
+
+
+class _FrameBatchContentError(VideoEvaluationError):
+    """The API responded, but the batch result could not be used safely."""
 
 
 def _frame_mime_type(frame_path: Path) -> str:
@@ -469,6 +518,70 @@ def _sample_path(sample) -> Path:
     return Path(getattr(sample, "path", sample))
 
 
+@contextmanager
+def _video_frame_lock(video_path: Path):
+    lock_key = str(video_path.resolve())
+    with _VIDEO_FRAME_LOCKS_GUARD:
+        lock = _VIDEO_FRAME_LOCKS.setdefault(lock_key, threading.Lock())
+    with lock:
+        yield
+
+
+def _frame_manifest_path(video_path: Path) -> Path:
+    return video_path.parent / f"{video_path.stem}_frame_manifest.json"
+
+
+def _timeline_frame_dir(video_path: Path) -> Path:
+    return video_path.parent / f"{video_path.stem}_timeline_frames"
+
+
+def _invalidate_frame_manifest(video_path: Path) -> str | None:
+    manifest_path = _frame_manifest_path(video_path)
+    try:
+        manifest_path.unlink(missing_ok=True)
+        manifest_path.with_suffix(".tmp").unlink(missing_ok=True)
+    except OSError as exc:
+        return f"FRAME_MANIFEST_CLEANUP_FAILED: {exc}"
+    return None
+
+
+def _delete_consumed_timeline_frames(
+    video_path: Path,
+    samples: list,
+) -> list[str]:
+    """Delete only FFmpeg-owned JPEGs after their batch is fully processed."""
+    warnings: list[str] = []
+    frame_dir = _timeline_frame_dir(video_path).resolve()
+    for sample in samples:
+        try:
+            frame_path = _sample_path(sample).resolve()
+        except OSError as exc:
+            warnings.append(f"FRAME_FILE_CLEANUP_FAILED: {exc}")
+            continue
+        if (
+            frame_path.parent != frame_dir
+            or frame_path.suffix.lower() not in {".jpg", ".jpeg"}
+        ):
+            continue
+        try:
+            frame_path.unlink(missing_ok=True)
+        except OSError as exc:
+            warnings.append(
+                f"FRAME_FILE_CLEANUP_FAILED: {frame_path.name}: {exc}"
+            )
+    manifest_warning = _invalidate_frame_manifest(video_path)
+    if manifest_warning:
+        warnings.append(manifest_warning)
+    try:
+        frame_dir.rmdir()
+    except FileNotFoundError:
+        pass
+    except OSError:
+        # Other batches may still have files. The last batch will retry rmdir.
+        pass
+    return warnings
+
+
 def _sample_timestamp(sample) -> float | None:
     value = getattr(sample, "timestamp_seconds", None)
     try:
@@ -497,24 +610,89 @@ def _timestamp_label(timestamp_seconds: float | None) -> str:
     return f"{minutes:02d}:{seconds:06.3f}"
 
 
+def _normalize_observation_text(value) -> str:
+    """Return only concrete, string-based visual observations."""
+    if not isinstance(value, str):
+        return ""
+    text = value.strip()
+    if not text:
+        return ""
+    normalized = re.sub(r"\s+", " ", text).casefold()
+    normalized = normalized.strip(" \t\r\n.,;:!?\"'`()[]{}<>")
+    if normalized in FRAME_PLACEHOLDER_TEXTS:
+        return ""
+    if re.match(
+        r"^(?:unknown|unavailable|not available|not detected|not observed|"
+        r"not visible|unable to determine|cannot determine|cannot analyze|"
+        r"indeterminate|unclear|no information)"
+        r"(?:\s*[:(\[].*)?$",
+        normalized,
+    ):
+        return ""
+    if re.match(
+        r"^no\s+(?:visible\s+)?(?:text|objects?|brands?|logos?|actions?|"
+        r"details?|evidence)(?:\s+(?:detected|observed|visible|available))?$",
+        normalized,
+    ):
+        return ""
+    if re.match(
+        r"^(?:확인|식별|판독|분석|판단|관찰)(?:이)?\s*"
+        r"(?:불가능|불가|어렵(?:음|습니다)|되지 않(?:음|습니다)|"
+        r"할 수 없(?:음|습니다))"
+        r"(?:\s*[:(\[].*)?$",
+        normalized,
+    ):
+        return ""
+    return text
+
+
+def _normalize_observation_array(value) -> tuple[list[str], bool, bool]:
+    """Normalize an observation list and report invalid/placeholder values."""
+    invalid_type = False
+    placeholder_ignored = False
+    if isinstance(value, str):
+        candidates = [value]
+    elif isinstance(value, list):
+        candidates = value
+    else:
+        return [], value not in (None, []), False
+
+    normalized: list[str] = []
+    for item in candidates:
+        if not isinstance(item, str):
+            invalid_type = True
+            continue
+        observation = _normalize_observation_text(item)
+        if observation:
+            normalized.append(observation)
+        elif item.strip():
+            placeholder_ignored = True
+    return normalized, invalid_type, placeholder_ignored
+
+
 def _write_batch_debug(
     path: Path,
     batch_index: int,
     content: str,
     debug_label: str = "primary",
 ) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(_strip_code_fence(content), encoding="utf-8")
-    safe_label = re.sub(r"[^A-Za-z0-9_-]+", "_", debug_label).strip("_")
-    if not safe_label:
-        safe_label = "primary"
-    batch_path = (
-        path.parent
-        / "video_frame_batches"
-        / f"batch_{batch_index:03d}_{safe_label}_{path.name}"
-    )
-    batch_path.parent.mkdir(parents=True, exist_ok=True)
-    batch_path.write_text(_strip_code_fence(content), encoding="utf-8")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(_strip_code_fence(content), encoding="utf-8")
+        safe_label = re.sub(r"[^A-Za-z0-9_-]+", "_", debug_label).strip("_")
+        if not safe_label:
+            safe_label = "primary"
+        batch_path = (
+            path.parent
+            / "video_frame_batches"
+            / f"batch_{batch_index:03d}_{safe_label}_{path.name}"
+        )
+        batch_path.parent.mkdir(parents=True, exist_ok=True)
+        batch_path.write_text(_strip_code_fence(content), encoding="utf-8")
+    except OSError:
+        # Debug artifacts must never turn a valid provider response into an
+        # evaluation failure (read-only containers are a valid deployment).
+        return
 
 
 def _request_frame_batch(
@@ -594,9 +772,7 @@ def _request_frame_batch(
             if salvaged is not None:
                 _ocr_text, visual_evidence = salvaged
                 return json.loads(visual_evidence)
-            if isinstance(first_error, VideoEvaluationError):
-                raise first_error
-            raise VideoEvaluationError(
+            raise _FrameBatchContentError(
                 "대표 프레임 분석 결과가 올바른 JSON 형식이 아닙니다."
             ) from first_error
 
@@ -719,20 +895,52 @@ def _normalize_batch_frames(
         if scene_score is not None:
             frame["scene_score"] = scene_score
         for field in ("visible_text", "objects", "brands_logos", "actions"):
-            value = frame.get(field, [])
-            if isinstance(value, str):
-                value = [value] if value.strip() else []
-            elif not isinstance(value, list):
-                value = []
-            frame[field] = [
-                str(item).strip()
-                for item in value
-                if str(item).strip()
-            ]
-        frame["scene"] = str(frame.get("scene", "") or "").strip()
-        frame["visual_style"] = str(
-            frame.get("visual_style", "") or ""
-        ).strip()
+            (
+                frame[field],
+                invalid_type,
+                placeholder_ignored,
+            ) = _normalize_observation_array(frame.get(field, []))
+            if invalid_type:
+                warnings.append(
+                    "FRAME_EVIDENCE_INVALID_TYPE: "
+                    f"frame_id={expected_frame_id}, field={field}"
+                )
+            if placeholder_ignored:
+                warnings.append(
+                    "FRAME_EVIDENCE_PLACEHOLDER_IGNORED: "
+                    f"frame_id={expected_frame_id}, field={field}"
+                )
+        for field in ("scene", "visual_style"):
+            raw_value = frame.get(field, "")
+            invalid_type = raw_value is not None and not isinstance(
+                raw_value,
+                str,
+            )
+            normalized_value = _normalize_observation_text(raw_value)
+            frame[field] = normalized_value
+            if invalid_type:
+                warnings.append(
+                    "FRAME_EVIDENCE_INVALID_TYPE: "
+                    f"frame_id={expected_frame_id}, field={field}"
+                )
+            elif (
+                isinstance(raw_value, str)
+                and raw_value.strip()
+                and not normalized_value
+            ):
+                warnings.append(
+                    "FRAME_EVIDENCE_PLACEHOLDER_IGNORED: "
+                    f"frame_id={expected_frame_id}, field={field}"
+                )
+        has_visual_evidence = any(
+            frame[field]
+            for field in (
+                "visible_text",
+                "objects",
+                "brands_logos",
+                "actions",
+            )
+        ) or bool(frame["scene"] or frame["visual_style"])
         if not raw_frame:
             frame["analysis_status"] = "missing"
             frame["analysis_error"] = (
@@ -740,6 +948,16 @@ def _normalize_batch_frames(
             )
             warnings.append(
                 f"FRAME_RESULT_MISSING: frame_index={global_index}"
+            )
+        elif not has_visual_evidence:
+            frame["analysis_status"] = "missing"
+            frame["analysis_error"] = (
+                "HCX-005 returned no substantive visual evidence for this frame; "
+                "human review is required."
+            )
+            warnings.append(
+                "FRAME_VISUAL_EVIDENCE_EMPTY: "
+                f"frame_id={expected_frame_id}"
             )
         else:
             frame["analysis_status"] = "success"
@@ -836,6 +1054,11 @@ def _reanalyze_batch_individually(
                 [frame_id],
                 allow_single_frame_assignment=True,
             )
+            if normalized[0].get("analysis_status") != "success":
+                raise _FrameBatchContentError(
+                    normalized[0].get("analysis_error")
+                    or "HCX-005 returned no usable visual evidence."
+                )
             frames.extend(normalized)
             uncertainties.extend(warnings)
             summary = str(
@@ -913,6 +1136,11 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
     summaries: list[str] = []
     uncertainties: list[str] = []
     successful_batches = 0
+    video_path = resolve_video_path(video)
+    manifest_coverage = _load_manifest_coverage(video_path)
+    manifest_warning = _invalidate_frame_manifest(video_path)
+    if manifest_warning:
+        uncertainties.append(manifest_warning)
 
     for offset in range(0, len(samples), MAX_IMAGES_PER_REQUEST):
         batch = samples[offset : offset + MAX_IMAGES_PER_REQUEST]
@@ -1013,7 +1241,29 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
                 allow_single_frame_assignment=len(batch) == 1,
             )
             all_frames.extend(normalized)
-            successful_batches += 1
+            successful_frame_count = sum(
+                frame.get("analysis_status") == "success"
+                for frame in normalized
+            )
+            if successful_frame_count:
+                successful_batches += 1
+            missing_frame_ids = [
+                str(frame.get("frame_id", ""))
+                for frame in normalized
+                if frame.get("analysis_status") != "success"
+            ]
+            if missing_frame_ids:
+                batch_errors.append(
+                    {
+                        "batch_index": batch_index,
+                        "frame_indexes": frame_indexes,
+                        "frame_ids": missing_frame_ids,
+                        "error": (
+                            "HCX-005 returned no substantive visual evidence "
+                            "for one or more frames."
+                        ),
+                    }
+                )
             summary = str(
                 payload.get("video_visual_summary", "") or ""
             ).strip()
@@ -1030,13 +1280,76 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
             batch_summaries.append(
                 {
                     "batch_index": batch_index,
-                    "status": "partial" if warnings else "success",
+                    "status": (
+                        "failed"
+                        if successful_frame_count == 0
+                        else (
+                            "partial"
+                            if successful_frame_count < len(normalized)
+                            or warnings
+                            else "success"
+                        )
+                    ),
                     "frame_indexes": frame_indexes,
                     "frame_ids": frame_ids,
                     "summary": summary,
                 }
             )
         except VideoEvaluationError as exc:
+            if isinstance(exc, _FrameBatchContentError) and len(batch) > 1:
+                uncertainties.append(
+                    "FRAME_BATCH_CONTENT_INVALID: "
+                    f"batch_index={batch_index}, error={exc.detail}"
+                )
+                (
+                    recovered_frames,
+                    recovered_summaries,
+                    recovered_uncertainties,
+                    recovery_errors,
+                ) = _reanalyze_batch_individually(
+                    video,
+                    batch,
+                    batch_index,
+                    offset + 1,
+                    base_url=base_url,
+                    model=model,
+                    api_key=api_key,
+                    max_tokens=max_tokens,
+                    prompt_text=prompt_text,
+                )
+                all_frames.extend(recovered_frames)
+                summaries.extend(recovered_summaries)
+                uncertainties.extend(recovered_uncertainties)
+                batch_errors.extend(recovery_errors)
+                recovered_count = sum(
+                    frame.get("analysis_status") == "success"
+                    for frame in recovered_frames
+                )
+                if recovered_count:
+                    successful_batches += 1
+                recovery_status = (
+                    "success"
+                    if not recovery_errors
+                    else ("partial" if recovered_count else "failed")
+                )
+                batch_summaries.append(
+                    {
+                        "batch_index": batch_index,
+                        "status": recovery_status,
+                        "frame_indexes": frame_indexes,
+                        "frame_ids": frame_ids,
+                        "analysis_mode": "individual_reanalysis",
+                        "content_error": exc.detail,
+                        "summary": "\n".join(
+                            dict.fromkeys(recovered_summaries)
+                        ),
+                    }
+                )
+                uncertainties.append(
+                    "FRAME_BATCH_REANALYZED_INDIVIDUALLY: "
+                    f"batch_index={batch_index}"
+                )
+                continue
             error_detail = exc.detail
             all_frames.extend(
                 _failed_batch_frames(
@@ -1065,6 +1378,10 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
                 "FRAME_BATCH_FAILED: "
                 f"batch_index={batch_index}, error={error_detail}"
             )
+        finally:
+            uncertainties.extend(
+                _delete_consumed_timeline_frames(video_path, batch)
+            )
 
     analyzed_frame_count = sum(
         frame.get("analysis_status") == "success"
@@ -1076,7 +1393,6 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
         analysis_status = "partial"
     else:
         analysis_status = "success"
-    video_path = resolve_video_path(video)
     payload = {
         "analysis_mode": "ffmpeg_timeline_hcx005_batches",
         "analysis_status": analysis_status,
@@ -1092,7 +1408,7 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
             "last_timestamp_seconds": (
                 _sample_timestamp(samples[-1]) if samples else None
             ),
-            **_load_manifest_coverage(video_path),
+            **manifest_coverage,
         },
         "frames": all_frames,
         "batch_summaries": batch_summaries,
@@ -1100,7 +1416,18 @@ def _analyze_frames(video, samples: list) -> tuple[str, str]:
         "video_visual_summary": "\n".join(dict.fromkeys(summaries)),
         "uncertainties": list(dict.fromkeys(uncertainties)),
     }
-    return _frame_payload_to_evidence(payload)
+    ocr_text, visual_evidence = _frame_payload_to_evidence(payload)
+    if analyzed_frame_count == 0:
+        evidence_path = (
+            video_path.parent / f"{video_path.stem}_frame_evidence.json"
+        )
+        evidence_path.write_text(visual_evidence, encoding="utf-8")
+        raise VideoEvaluationError(
+            "HCX-005 did not return usable visual evidence for any extracted "
+            "frame. The video requires human review.",
+            502,
+        )
+    return ocr_text, visual_evidence
 
 
 def _speech_upload_url(invoke_url: str) -> str:
@@ -1164,7 +1491,7 @@ def _recognize_speech(video_path: Path) -> str:
     return ""
 
 
-def enrich_video_evidence(video) -> None:
+def _enrich_video_evidence_unlocked(video) -> None:
     video_path = resolve_video_path(video)
     if not (video.transcript_text or "").strip():
         transcript = _recognize_speech(video_path)
@@ -1183,42 +1510,59 @@ def enrich_video_evidence(video) -> None:
         return
 
     legacy_paths = find_video_frame_paths(video)
+    samples: list = []
     try:
-        samples, detected_duration = extract_timeline_frames(video_path)
-    except VideoEvaluationError:
-        if not legacy_paths:
-            raise
-        samples = [
-            SimpleNamespace(
-                path=path,
-                timestamp_seconds=_frame_timestamp(
-                    index,
-                    len(legacy_paths),
-                    video.duration_seconds,
-                ),
-                sources=("legacy_browser_frame",),
-                scene_score=None,
+        try:
+            samples, detected_duration = extract_timeline_frames(video_path)
+        except VideoEvaluationError:
+            if not legacy_paths:
+                raise
+            samples = [
+                SimpleNamespace(
+                    path=path,
+                    timestamp_seconds=_frame_timestamp(
+                        index,
+                        len(legacy_paths),
+                        video.duration_seconds,
+                    ),
+                    sources=("legacy_browser_frame",),
+                    scene_score=None,
+                )
+                for index, path in enumerate(legacy_paths)
+            ]
+            detected_duration = video.duration_seconds
+        if detected_duration and detected_duration > 0:
+            video.duration_seconds = detected_duration
+        if not samples:
+            raise VideoEvaluationError(
+                "FFmpeg가 HCX-005로 분석할 영상 프레임을 하나도 반환하지 않았습니다. "
+                "영상은 사람 검수가 필요합니다.",
+                502,
             )
-            for index, path in enumerate(legacy_paths)
-        ]
-        detected_duration = video.duration_seconds
-    if detected_duration and detected_duration > 0:
-        video.duration_seconds = detected_duration
-    if not samples:
-        return
 
-    ocr_text, visual_evidence = _analyze_frames(video, samples)
-    evidence_path = (
-        video_path.parent / f"{video_path.stem}_frame_evidence.json"
-    )
-    evidence_path.write_text(visual_evidence, encoding="utf-8")
-    video.ocr_text = _replace_automatic_evidence(
-        video.ocr_text,
-        AUTO_FRAME_OCR_MARKER,
-        ocr_text,
-    )
-    video.detected_objects_text = _replace_automatic_evidence(
-        video.detected_objects_text,
-        AUTO_FRAME_ANALYSIS_MARKER,
-        visual_evidence,
-    )
+        ocr_text, visual_evidence = _analyze_frames(video, samples)
+        evidence_path = (
+            video_path.parent / f"{video_path.stem}_frame_evidence.json"
+        )
+        evidence_path.write_text(visual_evidence, encoding="utf-8")
+        video.ocr_text = _replace_automatic_evidence(
+            video.ocr_text,
+            AUTO_FRAME_OCR_MARKER,
+            ocr_text,
+        )
+        video.detected_objects_text = _replace_automatic_evidence(
+            video.detected_objects_text,
+            AUTO_FRAME_ANALYSIS_MARKER,
+            visual_evidence,
+        )
+    finally:
+        # Batch cleanup normally removes these files progressively. Retrying
+        # here covers configuration errors or unexpected exceptions that occur
+        # before every batch has reached its own finally block.
+        _delete_consumed_timeline_frames(video_path, samples)
+
+
+def enrich_video_evidence(video) -> None:
+    video_path = resolve_video_path(video)
+    with _video_frame_lock(video_path):
+        _enrich_video_evidence_unlocked(video)

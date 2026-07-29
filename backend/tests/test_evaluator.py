@@ -35,10 +35,28 @@ def test_required_mention_passes_when_product_is_in_transcript():
     assert result.score_awarded == 1.0
 
 
-def test_required_mention_fails_when_transcript_is_empty():
+def test_required_mention_requires_review_when_transcript_is_empty():
     result = evaluate_item(make_item(), make_video(transcript_text=""), campaign)
-    assert result.status == "FAIL"
-    assert result.rejection_reason_code == "MISSING_REQUIRED_MENTION"
+    assert result.status == "HUMAN_REVIEW"
+    assert result.rejection_reason_code == "HUMAN_REVIEW_REQUIRED"
+
+
+def test_required_ocr_requires_review_when_ocr_evidence_is_empty():
+    item = make_item(detection_method="ocr")
+
+    result = evaluate_item(item, make_video(ocr_text=""), campaign)
+
+    assert result.status == "HUMAN_REVIEW"
+    assert result.rejection_reason_code == "HUMAN_REVIEW_REQUIRED"
+
+
+def test_required_vision_requires_review_when_visual_evidence_is_empty():
+    item = make_item(detection_method="vision_ai")
+
+    result = evaluate_item(item, make_video(detected_objects_text=""), campaign)
+
+    assert result.status == "HUMAN_REVIEW"
+    assert result.rejection_reason_code == "HUMAN_REVIEW_REQUIRED"
 
 
 def test_other_brand_is_a_critical_item_failure_signal():
@@ -50,6 +68,33 @@ def test_other_brand_is_a_critical_item_failure_signal():
     result = evaluate_item(item, make_video(detected_objects_text="선크림, other_brand"), campaign)
     assert result.status == "FAIL"
     assert result.rejection_reason_code == "OTHER_BRAND_EXPOSURE"
+
+
+def test_other_brand_requires_review_when_visual_evidence_is_empty():
+    item = make_item(
+        requirement_text="Other brands must not appear.",
+        group="other_brand_exposure",
+        detection_method="vision_ai",
+    )
+
+    result = evaluate_item(item, make_video(detected_objects_text=""), campaign)
+
+    assert result.status == "HUMAN_REVIEW"
+    assert result.rejection_reason_code == "HUMAN_REVIEW_REQUIRED"
+
+
+def test_prohibited_expression_requires_review_when_all_text_evidence_is_empty():
+    item = make_item(
+        requirement_text='Do not use the phrase "guaranteed".',
+        group="prohibited_expression",
+        detection_method="ocr",
+    )
+    video = make_video(caption_text="", transcript_text="", ocr_text="")
+
+    result = evaluate_item(item, video, campaign)
+
+    assert result.status == "HUMAN_REVIEW"
+    assert result.rejection_reason_code == "HUMAN_REVIEW_REQUIRED"
 
 
 def test_tone_and_mood_requires_human_review():
@@ -71,4 +116,3 @@ def test_video_length_uses_numeric_constraint():
     )
     assert evaluate_item(item, make_video(duration_seconds=34), campaign).status == "PASS"
     assert evaluate_item(item, make_video(duration_seconds=20), campaign).status == "FAIL"
-

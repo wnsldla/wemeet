@@ -12,7 +12,7 @@ from pathlib import Path
 from services.video_evaluation_pipeline import VideoEvaluationError
 
 
-EXTRACTOR_VERSION = 2
+EXTRACTOR_VERSION = 3
 ALLOWED_SAMPLE_SOURCES = {"scene", "interval", "end"}
 _SHOWINFO_TIMESTAMP_RE = re.compile(
     r"\bpts_time:([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)"
@@ -43,6 +43,7 @@ class _ExtractionSettings:
     min_gap_seconds: float
     frame_width: int
     jpeg_quality: int
+    timeout_seconds: float
 
 
 def _read_float_setting(
@@ -111,9 +112,9 @@ def _load_settings() -> _ExtractionSettings:
         ),
         max_frames=_read_int_setting(
             "VIDEO_TIMELINE_MAX_FRAMES",
-            60,
+            120,
             minimum=1,
-            maximum=1000,
+            maximum=120,
         ),
         min_gap_seconds=_read_float_setting(
             "VIDEO_TIMELINE_MIN_GAP_SECONDS",
@@ -132,6 +133,12 @@ def _load_settings() -> _ExtractionSettings:
             3,
             minimum=2,
             maximum=31,
+        ),
+        timeout_seconds=_read_float_setting(
+            "VIDEO_FFMPEG_TIMEOUT_SECONDS",
+            120.0,
+            minimum=1.0,
+            maximum=1800.0,
         ),
     )
 
@@ -213,7 +220,18 @@ def _stderr_summary(stderr_text: str) -> str:
     return " / ".join(meaningful_lines[-3:])[:1000]
 
 
-def _run_ffmpeg(command: list[str], pass_name: str) -> str:
+def _run_ffmpeg(
+    command: list[str],
+    pass_name: str,
+    timeout_seconds: float | None = None,
+) -> str:
+    if timeout_seconds is None:
+        timeout_seconds = _read_float_setting(
+            "VIDEO_FFMPEG_TIMEOUT_SECONDS",
+            120.0,
+            minimum=1.0,
+            maximum=1800.0,
+        )
     try:
         completed = subprocess.run(
             command,
@@ -224,7 +242,13 @@ def _run_ffmpeg(command: list[str], pass_name: str) -> str:
             errors="replace",
             check=False,
             shell=False,
+            timeout=timeout_seconds,
         )
+    except subprocess.TimeoutExpired as exc:
+        raise VideoEvaluationError(
+            f"FFmpeg {pass_name} timed out after {timeout_seconds:g} seconds.",
+            504,
+        ) from exc
     except OSError as exc:
         raise VideoEvaluationError(
             f"FFmpeg {pass_name} 실행에 실패했습니다: {exc}",
@@ -244,11 +268,29 @@ def _scale_filter(frame_width: int) -> str:
     return f"scale='min({frame_width},iw)':-2"
 
 
+def _scene_pass_frame_limit(max_frames: int) -> int:
+    """Reserve periodic and end-frame coverage within the total frame budget."""
+    if max_frames <= 2:
+        return 1
+    return max(1, min(max_frames - 2, int((max_frames - 1) * 0.6)))
+
+
+def _effective_interval_seconds(
+    configured_seconds: float,
+    duration_seconds: float | None,
+    frame_limit: int,
+) -> float:
+    if duration_seconds is None or duration_seconds <= 0 or frame_limit <= 0:
+        return configured_seconds
+    return max(configured_seconds, duration_seconds / frame_limit)
+
+
 def _scene_command(
     ffmpeg_executable: str,
     video_path: Path,
     frame_dir: Path,
     settings: _ExtractionSettings,
+    frame_limit: int,
 ) -> list[str]:
     scene_filter = (
         f"select=gt(scene\\,{settings.scene_threshold:g}),"
@@ -259,6 +301,8 @@ def _scene_command(
         "-hide_banner",
         "-nostdin",
         "-y",
+        "-protocol_whitelist",
+        "file,pipe",
         "-i",
         str(video_path),
         "-an",
@@ -266,6 +310,8 @@ def _scene_command(
         scene_filter,
         "-fps_mode",
         "vfr",
+        "-frames:v",
+        str(frame_limit),
         "-q:v",
         str(settings.jpeg_quality),
         str(frame_dir / "scene_%06d.jpg"),
@@ -277,9 +323,11 @@ def _interval_command(
     video_path: Path,
     frame_dir: Path,
     settings: _ExtractionSettings,
+    frame_limit: int,
+    interval_seconds: float,
 ) -> list[str]:
     interval_filter = (
-        f"fps=1/{settings.interval_seconds:g},"
+        f"fps=1/{interval_seconds:g},"
         f"{_scale_filter(settings.frame_width)},showinfo"
     )
     return [
@@ -287,6 +335,8 @@ def _interval_command(
         "-hide_banner",
         "-nostdin",
         "-y",
+        "-protocol_whitelist",
+        "file,pipe",
         "-i",
         str(video_path),
         "-an",
@@ -294,6 +344,8 @@ def _interval_command(
         interval_filter,
         "-fps_mode",
         "vfr",
+        "-frames:v",
+        str(frame_limit),
         "-q:v",
         str(settings.jpeg_quality),
         str(frame_dir / "interval_%06d.jpg"),
@@ -314,6 +366,8 @@ def _end_command(
         "-y",
         "-ss",
         f"{target_seconds:.6f}",
+        "-protocol_whitelist",
+        "file,pipe",
         "-i",
         str(video_path),
         "-an",
@@ -598,6 +652,9 @@ def _write_manifest(
     duration_seconds: float | None,
     candidate_count: int,
     end_target_seconds: float | None,
+    effective_interval_seconds: float,
+    scene_pass_limit: int,
+    interval_pass_limit: int,
 ) -> None:
     end_samples = [
         sample for sample in samples if "end" in sample.sources
@@ -619,6 +676,9 @@ def _write_manifest(
         "duration_seconds": duration_seconds,
         "coverage": {
             "interval_seconds": settings.interval_seconds,
+            "effective_interval_seconds": effective_interval_seconds,
+            "scene_pass_limit": scene_pass_limit,
+            "interval_pass_limit": interval_pass_limit,
             "scene_threshold": settings.scene_threshold,
             "min_gap_seconds": settings.min_gap_seconds,
             "max_frames": settings.max_frames,
@@ -718,6 +778,9 @@ def extract_timeline_frames(
     frame_dir.mkdir(parents=True, exist_ok=True)
     _clear_generated_cache(frame_dir, manifest_path)
 
+    scene_pass_limit = _scene_pass_frame_limit(settings.max_frames)
+    interval_pass_limit = 1
+    effective_interval_seconds = settings.interval_seconds
     try:
         scene_stderr = _run_ffmpeg(
             _scene_command(
@@ -725,17 +788,10 @@ def extract_timeline_frames(
                 resolved_video_path,
                 frame_dir,
                 settings,
+                scene_pass_limit,
             ),
             "장면 전환 감지",
-        )
-        interval_stderr = _run_ffmpeg(
-            _interval_command(
-                ffmpeg_executable,
-                resolved_video_path,
-                frame_dir,
-                settings,
-            ),
-            "주기 프레임 추출",
+            settings.timeout_seconds,
         )
         scene_samples = _samples_from_pass(
             frame_dir,
@@ -743,13 +799,34 @@ def extract_timeline_frames(
             "scene",
             scene_stderr,
         )
+        duration_seconds = _parse_duration(scene_stderr)
+        interval_pass_limit = max(
+            1,
+            settings.max_frames - 1 - len(scene_samples),
+        )
+        effective_interval_seconds = _effective_interval_seconds(
+            settings.interval_seconds,
+            duration_seconds,
+            interval_pass_limit,
+        )
+        interval_stderr = _run_ffmpeg(
+            _interval_command(
+                ffmpeg_executable,
+                resolved_video_path,
+                frame_dir,
+                settings,
+                interval_pass_limit,
+                effective_interval_seconds,
+            ),
+            "주기 프레임 추출",
+            settings.timeout_seconds,
+        )
         interval_samples = _samples_from_pass(
             frame_dir,
             "interval",
             "interval",
             interval_stderr,
         )
-        duration_seconds = _parse_duration(scene_stderr)
         if duration_seconds is None:
             duration_seconds = _parse_duration(interval_stderr)
         end_target_seconds = (
@@ -768,6 +845,7 @@ def extract_timeline_frames(
                     end_target_seconds,
                 ),
                 "영상 끝 프레임 추출",
+                settings.timeout_seconds,
             )
             end_samples.append(
                 _end_sample_from_pass(frame_dir, end_target_seconds)
@@ -792,6 +870,9 @@ def extract_timeline_frames(
             duration_seconds=duration_seconds,
             candidate_count=len(candidates),
             end_target_seconds=end_target_seconds,
+            effective_interval_seconds=effective_interval_seconds,
+            scene_pass_limit=scene_pass_limit,
+            interval_pass_limit=interval_pass_limit,
         )
         return samples, duration_seconds
     except Exception:

@@ -29,6 +29,7 @@ FFMPEG_ENVIRONMENT_VARIABLES = (
     "VIDEO_TIMELINE_MIN_GAP_SECONDS",
     "VIDEO_TIMELINE_FRAME_WIDTH",
     "VIDEO_TIMELINE_JPEG_QUALITY",
+    "VIDEO_FFMPEG_TIMEOUT_SECONDS",
 )
 
 
@@ -165,12 +166,26 @@ def test_extracts_scene_and_interval_frames_with_actual_timestamps(
     assert len(calls) == 3
     assert "select=gt(scene\\,0.3)" in calls[0][0][calls[0][0].index("-vf") + 1]
     assert "fps=1/2" in calls[1][0][calls[1][0].index("-vf") + 1]
+    assert calls[0][0][calls[0][0].index("-frames:v") + 1] == "71"
+    assert calls[1][0][calls[1][0].index("-frames:v") + 1] == "117"
     assert calls[2][0][calls[2][0].index("-ss") + 1] == "8.150000"
     assert calls[2][0][calls[2][0].index("-frames:v") + 1] == "1"
     for command, kwargs in calls:
         assert command[command.index("-i") + 1] == str(video_path.resolve())
+        assert command[command.index("-protocol_whitelist") + 1] == "file,pipe"
         assert kwargs["shell"] is False
         assert kwargs["check"] is False
+        assert kwargs["timeout"] == 120.0
+
+
+def test_timeline_frame_limit_defaults_to_120_and_rejects_higher_values(
+    monkeypatch,
+):
+    assert video_frame_extractor._load_settings().max_frames == 120
+
+    monkeypatch.setenv("VIDEO_TIMELINE_MAX_FRAMES", "121")
+    with pytest.raises(VideoEvaluationError, match="1~120"):
+        video_frame_extractor._load_settings()
 
 
 def test_reuses_manifest_cache_until_source_file_changes(
@@ -192,7 +207,7 @@ def test_reuses_manifest_cache_until_source_file_changes(
     assert len(calls) == 3
     manifest_path = tmp_path / "cached_frame_manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest["extractor_version"] == 2
+    assert manifest["extractor_version"] == 3
     assert manifest["source"]["size"] == 5
     assert manifest["frames"][0]["timestamp_seconds"] == 0.0
     assert manifest["coverage"]["end_target_seconds"] == 8.15
@@ -299,3 +314,29 @@ def test_ffmpeg_failure_is_reported_and_does_not_leave_manifest(
 
     assert exc_info.value.status_code == 502
     assert not (tmp_path / "broken_frame_manifest.json").exists()
+
+
+def test_ffmpeg_timeout_removes_partial_frames_and_manifest(
+    tmp_path,
+    monkeypatch,
+):
+    executable = _make_executable(tmp_path)
+    monkeypatch.setenv("VIDEO_FFMPEG_PATH", str(executable))
+    monkeypatch.setenv("VIDEO_FFMPEG_TIMEOUT_SECONDS", "3")
+    video_path = tmp_path / "slow.mp4"
+    video_path.write_bytes(b"not a real video")
+
+    def fake_run(command, **kwargs):
+        output_pattern = Path(command[-1])
+        output_pattern.parent.mkdir(parents=True, exist_ok=True)
+        (output_pattern.parent / "scene_000001.jpg").write_bytes(b"partial")
+        raise subprocess.TimeoutExpired(command, timeout=kwargs["timeout"])
+
+    monkeypatch.setattr(video_frame_extractor.subprocess, "run", fake_run)
+
+    with pytest.raises(VideoEvaluationError, match="timed out") as exc_info:
+        extract_timeline_frames(video_path)
+
+    assert exc_info.value.status_code == 504
+    assert not list((tmp_path / "slow_timeline_frames").glob("*.jpg"))
+    assert not (tmp_path / "slow_frame_manifest.json").exists()
