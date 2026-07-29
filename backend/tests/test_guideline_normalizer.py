@@ -18,10 +18,10 @@ def test_normalizer_classifies_sample_guidelines():
         "DO_004",
     ]
     assert items[0]["group"] == "required_mention"
-    assert items[1]["detection_method"] == "vision_ai"
+    assert items[1]["group"] == "required_object_exposure"
     assert items[2]["group"] == "required_phrase"
     assert items[3]["critical_flag"] is True
-    assert items[4]["detection_method"] == "human_review"
+    assert items[4]["group"] == "tone_and_mood"
     assert items[4]["guideline_type"] == "do"
     assert items[4]["pass_condition"].startswith("영상에서 다음 필수 내용이 확인됨:")
 

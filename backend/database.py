@@ -26,6 +26,40 @@ def get_db():
         db.close()
 
 
+def _migrate_campaign_products() -> None:
+    """Replace the single product_name column with an ordered product_names list.
+
+    Existing values are split on separators so campaigns that packed several
+    products into one field (e.g. "바디워시, 바디로션") keep them as list entries.
+    """
+    import json
+    import re
+
+    columns = {column["name"] for column in inspect(engine).get_columns("campaigns")}
+    if "product_name" not in columns:
+        return
+
+    with engine.begin() as connection:
+        if "product_names" not in columns:
+            connection.execute(
+                text("ALTER TABLE campaigns ADD COLUMN product_names JSON")
+            )
+        rows = connection.execute(
+            text("SELECT id, product_name FROM campaigns")
+        ).fetchall()
+        for campaign_id, product_name in rows:
+            names = [
+                name.strip()
+                for name in re.split(r"[,/·]|\band\b", str(product_name or ""))
+                if name.strip()
+            ]
+            connection.execute(
+                text("UPDATE campaigns SET product_names = :names WHERE id = :id"),
+                {"names": json.dumps(names, ensure_ascii=False), "id": campaign_id},
+            )
+        connection.execute(text("ALTER TABLE campaigns DROP COLUMN product_name"))
+
+
 def init_db() -> None:
     import models  # noqa: F401 - model metadata registration
 
@@ -40,22 +74,24 @@ def init_db() -> None:
         migrations.append(
             "ALTER TABLE guideline_items ADD COLUMN original_clause TEXT NOT NULL DEFAULT ''"
         )
-    if "alternative_group_id" not in columns:
-        migrations.append(
-            "ALTER TABLE guideline_items ADD COLUMN alternative_group_id VARCHAR(30) NOT NULL DEFAULT ''"
-        )
     if "applicable_product" not in columns:
         migrations.append(
             "ALTER TABLE guideline_items ADD COLUMN applicable_product VARCHAR(100) NOT NULL DEFAULT 'UNSPECIFIED'"
         )
-    if "need_human_check" not in columns:
-        migrations.append(
-            "ALTER TABLE guideline_items ADD COLUMN need_human_check BOOLEAN NOT NULL DEFAULT 0"
-        )
+    # alternative_group_id, detection_method, and need_human_check were removed: every item is now
+    # evaluated multimodally and routed by `group` alone. They are dropped so
+    # their NOT NULL constraints stop blocking inserts on existing databases.
+    for dropped_column in ("alternative_group_id", "detection_method", "need_human_check"):
+        if dropped_column in columns:
+            migrations.append(
+                f"ALTER TABLE guideline_items DROP COLUMN {dropped_column}"
+            )
     if migrations:
         with engine.begin() as connection:
             for statement in migrations:
                 connection.execute(text(statement))
+
+    _migrate_campaign_products()
 
     video_result_columns = {
         column["name"] for column in inspect(engine).get_columns("video_results")

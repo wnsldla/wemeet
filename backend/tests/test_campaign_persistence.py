@@ -10,11 +10,49 @@ def create_campaign(client):
         json={
             "name": "여름 캠페인",
             "brand_name": "테스트 브랜드",
-            "product_name": "선크림",
+            "product_names": ["선크림"],
         },
     )
     assert response.status_code == 201
     return response.json()["id"]
+
+
+def test_campaign_accepts_multiple_products(client):
+    response = client.post(
+        "/campaigns",
+        json={
+            "name": "멀티 제품 캠페인",
+            "brand_name": "허스텔러",
+            "product_names": ["  바디워시 ", "바디로션", ""],
+        },
+    )
+
+    assert response.status_code == 201
+    # Blank entries are dropped and surrounding whitespace trimmed.
+    assert response.json()["product_names"] == ["바디워시", "바디로션"]
+
+    updated = client.put(
+        f"/campaigns/{response.json()['id']}",
+        json={
+            "name": "멀티 제품 캠페인",
+            "brand_name": "허스텔러",
+            "product_names": ["바디워시", "바디로션", "센티드 밤"],
+        },
+    )
+    assert updated.status_code == 200
+    assert updated.json()["product_names"] == ["바디워시", "바디로션", "센티드 밤"]
+
+
+def test_campaign_rejects_empty_or_too_many_products(client):
+    base = {"name": "제품 검증", "brand_name": "브랜드"}
+
+    assert client.post("/campaigns", json={**base, "product_names": []}).status_code == 422
+    assert client.post("/campaigns", json={**base, "product_names": ["  "]}).status_code == 422
+    too_many = client.post(
+        "/campaigns",
+        json={**base, "product_names": ["a", "b", "c", "d"]},
+    )
+    assert too_many.status_code == 422
 
 
 def test_guideline_source_is_saved_per_campaign(client):
@@ -101,7 +139,6 @@ def test_normalized_guidelines_csv_contains_latest_saved_values(client):
                     "guideline_type",
                     "original_clause",
                     "group",
-                    "detection_method",
                     "pass_condition",
                     "fail_condition",
                     "critical_flag",
@@ -143,16 +180,13 @@ def test_normalized_guidelines_json_contains_prompt_schema_and_latest_edits(clie
                     "original_clause",
                     "requirement_text",
                     "group",
-                    "detection_method",
                     "pass_condition",
                     "fail_condition",
                     "critical_flag",
                     "score_weight",
                 )
             },
-            "alternative_group_id": "ALT_001",
             "applicable_product": "product1",
-            "need_human_check": True,
         },
     )
     assert update_response.status_code == 200
@@ -166,9 +200,7 @@ def test_normalized_guidelines_json_contains_prompt_schema_and_latest_edits(clie
     )
     rows = response.json()
     assert list(rows[0]) == GUIDELINE_JSON_KEYS
-    assert rows[0]["alternative_group_id"] == "ALT_001"
     assert rows[0]["applicable_product"] == "product1"
-    assert rows[0]["need_human_check"] is True
     assert rows[0]["is_approved"] == ""
     assert rows[0]["pass_condition"] == item["pass_condition"]
     assert rows[0]["fail_condition"] == item["fail_condition"]
@@ -250,7 +282,6 @@ def test_document_normalization_saves_text_and_items(client, monkeypatch):
                 "guideline_type": "do",
                 "original_clause": "제품명을 언급해야 한다.",
                 "requirement_text": "영상 내 제품명을 1회 이상 언급해야 함",
-                "detection_method": "asr",
                 "group": "required_mention",
                 "pass_condition": "제품명이 음성으로 1회 이상 언급됨",
                 "fail_condition": "제품명이 음성으로 언급되지 않음",

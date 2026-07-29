@@ -6,25 +6,28 @@ import { API_BASE_URL, fetchJson } from "@/lib/api";
 import type { GuidelineItem } from "@/lib/types";
 
 
-const METHODS = ["rule_based", "ocr", "asr", "vision_ai", "multimodal_ai", "human_review"] as const;
 const SAVE_DELAY_MS = 600;
+
+
+// score_weight is derived, not edited: the normalization rule is 1 for
+// mandatory do/dont items and 0.5 for optional extra items.
+function derivedScoreWeight(guidelineType: GuidelineItem["guideline_type"]) {
+  return guidelineType === "extra" ? 0.5 : 1;
+}
 
 
 function guidelinePayload(item: GuidelineItem) {
   return {
-    alternative_group_id: item.alternative_group_id,
     source_page: item.source_page,
     guideline_type: item.guideline_type,
     original_clause: item.original_clause,
     applicable_product: item.applicable_product,
     requirement_text: item.requirement_text,
-    detection_method: item.detection_method,
     group: item.group,
     pass_condition: item.pass_condition,
     fail_condition: item.fail_condition,
     critical_flag: item.critical_flag,
-    score_weight: Number(item.score_weight),
-    need_human_check: item.need_human_check,
+    score_weight: derivedScoreWeight(item.guideline_type),
   };
 }
 
@@ -233,18 +236,6 @@ export default function ChecklistTable({
                 </select>
               </label>
 
-              <label className="compact-field method">
-                <FieldName>detection_method</FieldName>
-                <select
-                  value={item.detection_method}
-                  onChange={(event) => update(item.id, { detection_method: event.target.value as GuidelineItem["detection_method"] })}
-                  onBlur={() => flushSave(item.id)}
-                  aria-label={`${item.item_id} detection_method`}
-                >
-                  {METHODS.map((method) => <option key={method} value={method}>{method}</option>)}
-                </select>
-              </label>
-
               <label className="compact-field requirement">
                 <FieldName>requirement_text</FieldName>
                 <input
@@ -267,44 +258,9 @@ export default function ChecklistTable({
                 />
               </label>
 
-              <label className="compact-checkbox">
-                <FieldName>need_human_check</FieldName>
-                <input
-                  type="checkbox"
-                  checked={item.need_human_check}
-                  onChange={(event) => update(item.id, { need_human_check: event.target.checked })}
-                  onBlur={() => flushSave(item.id)}
-                  aria-label={`${item.item_id} need_human_check`}
-                />
-              </label>
-
-              <label className="compact-field weight">
-                <FieldName>score_weight</FieldName>
-                <input
-                  type="number"
-                  min="0.1"
-                  step="0.1"
-                  value={item.score_weight}
-                  onChange={(event) => update(item.id, { score_weight: Number(event.target.value) })}
-                  onBlur={() => flushSave(item.id)}
-                  aria-label={`${item.item_id} score_weight`}
-                />
-              </label>
             </div>
 
             <div className="compact-sub-row">
-              <label className="compact-field alternative">
-                <FieldName>alternative_group_id</FieldName>
-                <input
-                  value={item.alternative_group_id}
-                  title={item.alternative_group_id}
-                  placeholder="ALT_001"
-                  onChange={(event) => update(item.id, { alternative_group_id: event.target.value })}
-                  onBlur={() => flushSave(item.id)}
-                  aria-label={`${item.item_id} alternative_group_id`}
-                />
-              </label>
-
               <label className="compact-field original">
                 <FieldName>original_clause</FieldName>
                 <input

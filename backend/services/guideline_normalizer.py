@@ -8,7 +8,6 @@ class NormalizedGuideline:
     guideline_type: str
     group: str
     requirement_text: str
-    detection_method: str
     critical_flag: bool
     score_weight: float
     pass_condition: str
@@ -96,7 +95,7 @@ def normalize_guidelines(raw_text: str) -> list[dict]:
     normalized: list[dict] = []
 
     for sentence in split_guideline_text(raw_text):
-        guideline_type, group, detection_method, critical_flag = _classify(sentence)
+        guideline_type, group, _detection_method, critical_flag = _classify(sentence)
         pass_condition, fail_condition = _build_conditions(sentence, guideline_type)
         counters[guideline_type] += 1
         item_id = f"{prefixes[guideline_type]}_{counters[guideline_type]:03d}"
@@ -105,7 +104,6 @@ def normalize_guidelines(raw_text: str) -> list[dict]:
             guideline_type=guideline_type,
             group=group,
             requirement_text=sentence,
-            detection_method=detection_method,
             critical_flag=critical_flag,
             score_weight=0.5 if guideline_type == "extra" else 1.0,
             pass_condition=pass_condition,

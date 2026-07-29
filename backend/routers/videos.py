@@ -317,7 +317,7 @@ def analyze(
     db.flush()
 
     try:
-        enrich_video_evidence(video)
+        enrich_video_evidence(video, list(items))
         db.flush()
         evaluation_outcomes = analyze_video(
             list(items),

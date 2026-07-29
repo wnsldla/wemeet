@@ -20,7 +20,6 @@ def make_item(item_id: str = "1", **overrides):
         "guideline_type": "do",
         "original_clause": "Mention the product",
         "requirement_text": "제품명을 영상에서 언급해야 한다.",
-        "detection_method": "asr",
         "group": "required_mention",
         "pass_condition": "제품명이 언급됨",
         "fail_condition": "제품명이 언급되지 않음",
@@ -50,7 +49,7 @@ campaign = SimpleNamespace(
     id=3,
     name="여름 캠페인",
     brand_name="테스트 브랜드",
-    product_name="선크림",
+    product_names=["선크림"],
 )
 
 

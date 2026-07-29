@@ -10,7 +10,7 @@ def test_complete_demo_flow(client, monkeypatch):
         json={
             "name": "선크림 UGC 캠페인",
             "brand_name": "Carrots Beauty",
-            "product_name": "선크림",
+            "product_names": ["선크림"],
         },
     )
     assert campaign_response.status_code == 201
@@ -48,8 +48,11 @@ def test_complete_demo_flow(client, monkeypatch):
     analyze_response = client.post(f"/videos/{video_id}/analyze")
     assert analyze_response.status_code == 200
     result = analyze_response.json()
-    assert result["video_result"]["score"] == 80
-    assert result["video_result"]["final_verdict"] == "human_review"
+    # 4 of 5 required items pass and the tone item cannot be auto-judged. The
+    # unjudged item is excluded from the denominator (20% is under the human
+    # review gate), so the judged portion scores 100.
+    assert result["video_result"]["score"] == 100
+    assert result["video_result"]["final_verdict"] == "pass"
     assert [item["status"] for item in result["item_results"]].count("PASS") == 4
     assert [item["status"] for item in result["item_results"]].count("HUMAN_REVIEW") == 1
 
@@ -75,7 +78,7 @@ def test_video_upload_saves_browser_extracted_frames(client):
         json={
             "name": "프레임 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "앱",
+            "product_names": ["앱"],
         },
     )
     campaign_id = campaign_response.json()["id"]
@@ -110,7 +113,7 @@ def test_video_evaluation_failure_is_saved_and_downloadable(
         json={
             "name": "실패 보존 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "앱",
+            "product_names": ["앱"],
         },
     )
     campaign_id = campaign_response.json()["id"]

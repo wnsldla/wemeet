@@ -74,7 +74,7 @@ def build_video_evidence(video, campaign) -> dict:
             "id": campaign.id,
             "name": campaign.name,
             "brand_name": campaign.brand_name,
-            "product_name": campaign.product_name,
+            "product_names": list(getattr(campaign, "product_names", None) or []),
         },
         "video": {
             "id": video.id,

@@ -2,55 +2,72 @@
   "frames": [
     {
       "frame_index": 1,
-      "timestamp_label": "1.285초 부근",
-      "visible_text": ["After"],
-      "objects": ["사람", "목걸이", "나무 문", "포스터"],
+      "timestamp_label": "2.567초 부근",
+      "visible_text": [],
+      "objects": ["휴대전화"],
+      "product_candidates": [],
       "brands_logos": [],
-      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
-      "actions": ["머리를 만지고 있음"],
-      "visual_style": "밝고 자연스러운 조명."
+      "scene": "현대적인 주방 공간",
+      "actions": ["휴대전화 화면을 조작함"],
+      "visual_style": "밝고 자연스러운 조명"
     },
     {
       "frame_index": 2,
-      "timestamp_label": "6.426초 부근",
-      "visible_text": ["Before", "From flat to fluffy", "Lightweight formula", "No sticky feel"],
-      "objects": ["사람", "목걸이", "파란색 용기", "분홍색 장미 꽃다발", "나무 문", "포스터"],
-      "brands_logos": ["모로칸오일"],
-      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
-      "actions": ["파란색 용기를 들고 있음"],
-      "visual_style": "밝고 자연스러운 조명."
+      "timestamp_label": "12.835초 부근",
+      "visible_text": ["hersteller", "Nearby Body Lotion", "Nearby Body Wash"],
+      "objects": ["바디워시 용기", "로션 용기"],
+      "product_candidates": [
+        {
+          "product_id": "product1",
+          "visual_evidence": "용기에 'hersteller' 및 'Body Wash' 라벨이 있음.",
+          "confidence": 0.95
+        },
+        {
+          "product_id": "product2",
+          "visual_evidence": "용기에 'hersteller' 및 'Body Lotion' 라벨이 있음.",
+          "confidence": 0.95
+        }
+      ],
+      "brands_logos": ["hersteller"],
+      "scene": "욕실 선반 위",
+      "actions": ["제품을 보여줌"],
+      "visual_style": "자연스러운 조명, 부드러운 초점"
     },
     {
       "frame_index": 3,
-      "timestamp_label": "12.851초 부근",
-      "visible_text": ["Flyaways everywhere?", "REST & GLOW"],
-      "objects": ["사람", "줄무늬 상의", "거울", "나무 문", "포스터"],
-      "brands_logos": ["REST & GLOW"],
-      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
-      "actions": ["머리에 제품을 바르고 있음"],
-      "visual_style": "밝고 자연스러운 조명."
+      "timestamp_label": "25.67초 부근",
+      "visible_text": [],
+      "objects": ["손", "파우치"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "현대적인 주방 공간",
+      "actions": ["파우치를 열어 내용물을 보여줌"],
+      "visual_style": "밝고 자연스러운 조명"
     },
     {
       "frame_index": 4,
-      "timestamp_label": "19.277초 부근",
-      "visible_text": ["Natural hold, all day✨"],
-      "objects": ["사람", "줄무늬 상의", "나무 문", "포스터"],
+      "timestamp_label": "38.505초 부근",
+      "visible_text": [],
+      "objects": ["손", "검은색 가방", "파우치"],
+      "product_candidates": [],
       "brands_logos": [],
-      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
-      "actions": ["머리를 묶어 올림"],
-      "visual_style": "밝고 자연스러운 조명."
+      "scene": "거실 공간",
+      "actions": ["가방을 들어 올려 보여줌"],
+      "visual_style": "밝고 자연스러운 조명"
     },
     {
       "frame_index": 5,
-      "timestamp_label": "24.418초 부근",
+      "timestamp_label": "48.773초 부근",
       "visible_text": [],
-      "objects": ["사람", "줄무늬 상의", "나무 문", "포스터"],
+      "objects": ["손", "검은색 가방", "파우치"],
+      "product_candidates": [],
       "brands_logos": [],
-      "scene": "배경은 나무 문과 포스터가 있는 실내 환경.",
-      "actions": ["카메라를 향해 돌아봄"],
-      "visual_style": "밝고 자연스러운 조명."
+      "scene": "거실 공간",
+      "actions": ["가방 속 파우치를 보여줌"],
+      "visual_style": "밝고 자연스러운 조명"
     }
   ],
-  "video_visual_summary": "이 영상은 평평한 앞머리를 풍성하게 만드는 과정을 보여줍니다. 다양한 헤어 제품을 사용하여 머리카락에 볼륨을 더하고, 최종적으로 자연스럽고 하루 종일 유지되는 스타일을 완성합니다.",
+  "cross_frame_actions": [],
+  "video_visual_summary": "이 영상은 현대적인 주방과 거실 공간에서 촬영되었으며, 다양한 개인 관리 제품들을 보여주고 있습니다. 특히 'hersteller' 브랜드의 바디워시와 로션을 강조하며, 이를 욕실 선반에서 보여줍니다. 또한, 검은색 가방과 그 안의 파우치를 보여주며, 파우치에는 분홍색과 베이지색의 제품이 들어 있습니다. 전체적으로 깔끔하고 밝은 분위기의 영상입니다.",
   "uncertainties": []
 }

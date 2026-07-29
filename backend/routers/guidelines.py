@@ -13,7 +13,6 @@ import schemas
 from database import get_db
 from services.clova_guideline_normalizer import (
     ClovaNormalizationError,
-    CSV_HEADERS,
     RAW_CLOVA_RESPONSE_PATH,
     REPAIRED_CLOVA_RESPONSE_PATH,
     normalize_with_clova,
@@ -25,6 +24,18 @@ from services.guideline_normalizer import normalize_guidelines
 
 router = APIRouter(tags=["guidelines"])
 MAX_DOCUMENT_SIZE = 20 * 1024 * 1024
+CSV_EXPORT_HEADERS = [
+    "item_id",
+    "source_page",
+    "guideline_type",
+    "original_clause",
+    "requirement_text",
+    "group",
+    "pass_condition",
+    "fail_condition",
+    "critical_flag",
+    "score_weight",
+]
 
 # Caption hashtag / account-mention guidelines can't be judged from the video
 # itself, so they are force-excluded from the evaluation checklist.
@@ -62,11 +73,9 @@ def _normalize_with_fallback(
         fallback_items = [
             {
                 **item,
-                "alternative_group_id": "",
                 "source_page": "",
                 "original_clause": item["requirement_text"],
                 "applicable_product": "UNSPECIFIED",
-                "need_human_check": True,
             }
             for item in normalize_guidelines(raw_guideline_text)
         ]
@@ -169,12 +178,7 @@ def _replace_campaign_guidelines(
     for item in _drop_excluded_guidelines(normalized):
         prepared = {
             **item,
-            "alternative_group_id": item.get("alternative_group_id", ""),
             "applicable_product": item.get("applicable_product", "UNSPECIFIED"),
-            "need_human_check": item.get(
-                "need_human_check",
-                item.get("detection_method") == "human_review",
-            ),
         }
         prepared_items.append(prepared)
 
@@ -236,7 +240,7 @@ def download_campaign_guidelines_csv(campaign_id: int, db: Session = Depends(get
 
     output = io.StringIO(newline="")
     writer = csv.writer(output, lineterminator="\r\n")
-    writer.writerow(CSV_HEADERS)
+    writer.writerow(CSV_EXPORT_HEADERS)
     for item in items:
         writer.writerow(
             [
@@ -245,7 +249,6 @@ def download_campaign_guidelines_csv(campaign_id: int, db: Session = Depends(get
                 item.guideline_type,
                 item.original_clause,
                 item.requirement_text,
-                item.detection_method,
                 item.group,
                 item.pass_condition,
                 item.fail_condition,
@@ -365,17 +368,14 @@ def create_guideline_item(campaign_id: int, db: Session = Depends(get_db)):
     item = models.GuidelineItem(
         campaign_id=campaign_id,
         item_id=_next_item_id(campaign_id, db),
-        alternative_group_id="",
         source_page="",
         guideline_type="do",
         group="기타",
         original_clause="새 평가 항목",
         applicable_product="UNSPECIFIED",
         requirement_text="새 평가 항목",
-        detection_method="human_review",
         critical_flag=False,
         score_weight=1.0,
-        need_human_check=True,
         pass_condition="통과 조건을 입력하세요.",
         fail_condition="반려 조건을 입력하세요.",
     )

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -16,7 +16,9 @@ class Campaign(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(200))
     brand_name: Mapped[str] = mapped_column(String(200))
-    product_name: Mapped[str] = mapped_column(String(200))
+    # Ordered list of evaluated products. Position maps to the product1..product3
+    # aliases the guideline normalizer assigns.
+    product_names: Mapped[list[str]] = mapped_column(JSON, default=list)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
     guideline_items: Mapped[list["GuidelineItem"]] = relationship(
@@ -51,17 +53,14 @@ class GuidelineItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     campaign_id: Mapped[int] = mapped_column(ForeignKey("campaigns.id", ondelete="CASCADE"), index=True)
     item_id: Mapped[str] = mapped_column(String(30))
-    alternative_group_id: Mapped[str] = mapped_column(String(30), default="")
     source_page: Mapped[str] = mapped_column(String(80), default="")
     guideline_type: Mapped[str] = mapped_column(String(20))
     group: Mapped[str] = mapped_column(String(80))
     original_clause: Mapped[str] = mapped_column(Text, default="")
     applicable_product: Mapped[str] = mapped_column(String(100), default="UNSPECIFIED")
     requirement_text: Mapped[str] = mapped_column(Text)
-    detection_method: Mapped[str] = mapped_column(String(40))
     critical_flag: Mapped[bool] = mapped_column(Boolean, default=False)
     score_weight: Mapped[float] = mapped_column(Float, default=1.0)
-    need_human_check: Mapped[bool] = mapped_column(Boolean, default=False)
     pass_condition: Mapped[str] = mapped_column(Text, default="")
     fail_condition: Mapped[str] = mapped_column(Text, default="")
 

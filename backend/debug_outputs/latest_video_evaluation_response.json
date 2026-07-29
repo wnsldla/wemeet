@@ -2,9 +2,44 @@
   "items": [
     {
       "item_id": "ITEM_001",
-      "status": "PASS",
-      "evidence_text": "영상 내 트랜스크립트에서 '선크림을 소개합니다.'라는 문구가 확인되어 제품명 언급 요건이 충족되었습니다.",
-      "rejection_reason_code": "",
+      "status": "FAIL",
+      "evidence_text": "2.567초, 12.835초 부근에서 Nearby Body Lotion이 보이지만, 이를 팔이나 다리에 발라 부드럽게 퍼지고 빠르게 흡수되며 촉촉한 마무리를 보여주는 장면이 확인되지 않음",
+      "rejection_reason_code": "MISSING_SPECIFIC_ACTION_OR_SCENE",
+      "confidence": 0.95
+    },
+    {
+      "item_id": "ITEM_002",
+      "status": "FAIL",
+      "evidence_text": "피부의 부드러움이나 끈적임 없는 상태, 은은한 향기를 강조하는 손동작이나 표현이 관찰되지 않음",
+      "rejection_reason_code": "MISSING_SPECIFIC_ACTION_OR_SCENE",
+      "confidence": 0.95
+    },
+    {
+      "item_id": "ITEM_003",
+      "status": "FAIL",
+      "evidence_text": "Dive in Fig, Eternal Grove, Still a Rose 세 가지 센티드 밤이 모두 등장하는 장면이나 개별 소개 내용이 확인되지 않음",
+      "rejection_reason_code": "MISSING_SPECIFIC_ACTION_OR_SCENE",
+      "confidence": 0.95
+    },
+    {
+      "item_id": "ITEM_004",
+      "status": "FAIL",
+      "evidence_text": "센티드 밤의 녹는 듯한 질감이나 맥박점(손목, 목 등)에 바르는 구체적인 방법이 시연되지 않음",
+      "rejection_reason_code": "MISSING_SPECIFIC_ACTION_OR_SCENE",
+      "confidence": 0.95
+    },
+    {
+      "item_id": "ITEM_005",
+      "status": "FAIL",
+      "evidence_text": "Nearby Scented Balm을 Signature Keyring에 부착하여 휴대하는 구체적인 장면이 관찰되지 않음",
+      "rejection_reason_code": "MISSING_SPECIFIC_ACTION_OR_SCENE",
+      "confidence": 0.95
+    },
+    {
+      "item_id": "ITEM_006",
+      "status": "FAIL",
+      "evidence_text": "51.34초 길이 영상 말미에 'Search 'Hersteller' on Amazon!' 오버레이 또는 자막이 표시되지 않음",
+      "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
       "confidence": 0.95
     }
   ]

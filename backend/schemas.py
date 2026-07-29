@@ -1,20 +1,35 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 GuidelineType = Literal["do", "dont", "extra"]
-DetectionMethod = Literal[
-    "rule_based", "ocr", "asr", "vision_ai", "multimodal_ai", "human_review"
-]
 ItemStatus = Literal["PASS", "FAIL", "HUMAN_REVIEW"]
+
+
+# The guideline normalizer only assigns product1..product3 aliases.
+MAX_CAMPAIGN_PRODUCTS = 3
 
 
 class CampaignCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     brand_name: str = Field(min_length=1, max_length=200)
-    product_name: str = Field(min_length=1, max_length=200)
+    product_names: list[str] = Field(min_length=1, max_length=MAX_CAMPAIGN_PRODUCTS)
+
+    @field_validator("product_names")
+    @classmethod
+    def _clean_product_names(cls, value: list[str]) -> list[str]:
+        names = [name.strip() for name in value if name and name.strip()]
+        if not names:
+            raise ValueError("평가 제품을 하나 이상 입력해 주세요.")
+        if any(len(name) > 200 for name in names):
+            raise ValueError("제품명은 200자 이하여야 합니다.")
+        if len(names) > MAX_CAMPAIGN_PRODUCTS:
+            raise ValueError(
+                f"평가 제품은 최대 {MAX_CAMPAIGN_PRODUCTS}개까지 등록할 수 있습니다."
+            )
+        return names
 
 
 class CampaignRead(CampaignCreate):
@@ -48,11 +63,6 @@ class DocumentNormalizationRead(BaseModel):
 
 
 class GuidelineItemUpdate(BaseModel):
-    alternative_group_id: str = Field(
-        default="",
-        max_length=30,
-        pattern=r"^(?:|ALT_\d{3})$",
-    )
     source_page: str = Field(default="", max_length=80)
     guideline_type: GuidelineType
     original_clause: str = Field(min_length=1)
@@ -64,12 +74,10 @@ class GuidelineItemUpdate(BaseModel):
     )
     requirement_text: str = Field(min_length=1)
     group: str = Field(min_length=1, max_length=80)
-    detection_method: DetectionMethod
     pass_condition: str = Field(min_length=1)
     fail_condition: str = Field(min_length=1)
     critical_flag: bool = False
     score_weight: float = Field(gt=0, le=100)
-    need_human_check: bool = False
 
 
 class GuidelineItemRead(GuidelineItemUpdate):
