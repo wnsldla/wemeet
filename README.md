@@ -193,22 +193,21 @@ detected_objects_text: 선크림, 제품 패키지
 - 필수 항목 점수: 100점
 - 최종 판정: `pass`
 
-이 MVP에서는 `extra` 항목의 사람 검수가 최종 판정을 막지 않습니다. `do` 또는 `dont` 필수 항목이 `HUMAN_REVIEW`일 때만 최종 판정이 `human_review`가 됩니다.
+이 MVP에서는 `HUMAN_REVIEW` 항목을 자동 점수의 분모에서 제외합니다. 필수 `do/dont` 배점 중 사람 검수 비율이 50% 이상이면 최종 판정은 `human_review`가 됩니다.
 
 타 브랜드 반려 흐름을 보려면 `detected_objects_text`에 `other_brand` 또는 `경쟁사`를 추가하고 다시 업로드합니다. 중요 `dont` 항목이 실패하므로 최종 판정은 `fail`입니다.
 
 ## 점수와 최종 판정
 
-필수 만점은 `do + dont` 항목의 배점 합계입니다. `extra` 항목의 통과 점수는 보너스로 더하되 최종 점수는 100점을 넘지 않습니다.
+필수 만점은 `do + dont` 항목 중 자동 판정 가능한 항목의 배점 합계입니다. `HUMAN_REVIEW` 항목은 분모에서 제외하고, `extra` 항목의 통과 점수는 보너스로 더하되 최종 점수는 100점을 넘지 않습니다.
 
 최종 판정 우선순위:
 
 1. 중요 `dont` 항목 실패 → `fail`
-2. 필수 `do/dont` 항목에 사람 검수 존재 → `human_review`
-3. 필수 이수율 60% 미만 → `fail`
-4. 85점 이상 → `pass`
-5. 70점 이상 85점 미만 → `revision_request`
-6. 70점 미만 → `fail`
+2. 필수 `do/dont` 배점 기준 사람 검수 비율 50% 이상 → `human_review`
+3. 70점 이상 → `pass`
+4. 60점 이상 70점 미만 → `revision_request`
+5. 60점 미만 → `fail`
 
 ## 주요 API
 

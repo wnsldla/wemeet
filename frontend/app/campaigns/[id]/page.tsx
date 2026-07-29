@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import CampaignDeleteButton from "@/components/CampaignDeleteButton";
+import ProductNamesField from "@/components/ProductNamesField";
 import VideoDeleteButton from "@/components/VideoDeleteButton";
 import PageHeader from "@/components/PageHeader";
 import { fetchJson } from "@/lib/api";
@@ -19,6 +20,11 @@ const VERDICT_LABEL = {
 } as const;
 
 
+function productNamesText(campaign: Campaign) {
+  return campaign.product_names.join(", ");
+}
+
+
 export default function CampaignDetailPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -29,9 +35,7 @@ export default function CampaignDetailPage() {
   const [editForm, setEditForm] = useState({
     name: "",
     brand_name: "",
-    product_name: "",
-    creator_native_language: "",
-    official_event_name: "",
+    product_names: [""],
   });
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState("");
@@ -54,9 +58,7 @@ export default function CampaignDetailPage() {
     setEditForm({
       name: campaign.name,
       brand_name: campaign.brand_name,
-      product_name: campaign.product_name,
-      creator_native_language: campaign.creator_native_language,
-      official_event_name: campaign.official_event_name,
+      product_names: campaign.product_names.length > 0 ? campaign.product_names : [""],
     });
     setEditError("");
     setEditing(true);
@@ -110,35 +112,15 @@ export default function CampaignDetailPage() {
                 onChange={(event) => setEditForm({ ...editForm, brand_name: event.target.value })}
               />
             </label>
-            <label className="field">
-              <span>제품명</span>
-              <input
-                required
-                value={editForm.product_name}
-                onChange={(event) => setEditForm({ ...editForm, product_name: event.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>크리에이터 모국어 (선택)</span>
-              <input
-                placeholder="예: 스페인어"
-                value={editForm.creator_native_language}
-                onChange={(event) => setEditForm({ ...editForm, creator_native_language: event.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span>공식 행사명 (선택)</span>
-              <input
-                placeholder="예: Seoul Seafood Festival 2026"
-                value={editForm.official_event_name}
-                onChange={(event) => setEditForm({ ...editForm, official_event_name: event.target.value })}
-              />
-            </label>
+            <ProductNamesField
+              values={editForm.product_names}
+              onChange={(product_names) => setEditForm({ ...editForm, product_names })}
+            />
           </div>
           {editError && <p className="alert alert-error" role="alert">{editError}</p>}
           <div className="form-actions campaign-edit-actions">
             <button className="button button-ghost" type="button" onClick={() => setEditing(false)} disabled={savingEdit}>취소</button>
-            <button className="button button-primary" type="button" onClick={saveEditing} disabled={savingEdit || !editForm.name || !editForm.brand_name || !editForm.product_name}>
+            <button className="button button-primary" type="button" onClick={saveEditing} disabled={savingEdit || !editForm.name || !editForm.brand_name || editForm.product_names.some((name) => !name.trim())}>
               {savingEdit ? "저장 중…" : "기본 정보 저장"}
             </button>
           </div>
@@ -146,9 +128,7 @@ export default function CampaignDetailPage() {
       ) : (
         <section className="campaign-overview">
           <div><span>브랜드</span><strong>{campaign.brand_name}</strong></div>
-          <div><span>평가 제품</span><strong>{campaign.product_name}</strong></div>
-          <div><span>크리에이터 모국어</span><strong>{campaign.creator_native_language || "미입력"}</strong></div>
-          <div><span>공식 행사명</span><strong>{campaign.official_event_name || "미입력"}</strong></div>
+          <div><span>평가 제품</span><strong>{productNamesText(campaign)}</strong></div>
           <div><span>생성일</span><strong>{new Date(campaign.created_at).toLocaleDateString("ko-KR")}</strong></div>
         </section>
       )}

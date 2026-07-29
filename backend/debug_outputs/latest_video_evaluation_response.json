@@ -2,87 +2,94 @@
   "items": [
     {
       "item_id": "ITEM_001",
+      "status": "FAIL",
+      "evidence_text": "비디오 길이가 46.27초로 15~30초 범위를 초과함",
+      "rejection_reason_code": "INVALID_VIDEO_LENGTH",
+      "confidence": 0.98
+    },
+    {
+      "item_id": "ITEM_002",
       "status": "PASS",
-      "evidence_text": "비디오에는 시장 방문, 요리 시연 등 다양한 이벤트 장면과 Netflix 로고가 포함되어 있어 요구사항을 충족합니다.",
+      "evidence_text": "요리 과정(재료 준비), 마무리(소스 사용), 먹는 장면(식탁에서 식사)이 순서대로 확인됨",
       "rejection_reason_code": "",
       "confidence": 0.95
     },
     {
-      "item_id": "ITEM_002",
-      "status": "FAIL",
-      "evidence_text": "시장 내부 장면은 있으나 외부 입구 장면이 명확히 확인되지 않아 요구사항을 충족하지 못합니다.",
-      "rejection_reason_code": "MISSING_REQUIRED_OBJECT_EXPOSURE",
-      "confidence": 0.9
-    },
-    {
       "item_id": "ITEM_003",
       "status": "PASS",
-      "evidence_text": "자막이 포함되어 있어 음성 해설이 불가능한 경우에도 요구사항을 충족합니다.",
+      "evidence_text": "매운맛 강조('Spicy. Deep. Addictive.')와 요리 변화('This changes everything')가 식욕을 자극함",
       "rejection_reason_code": "",
       "confidence": 0.95
     },
     {
       "item_id": "ITEM_004",
-      "status": "PASS",
-      "evidence_text": "자막과 대화에서 한국어와 영어가 혼합되어 사용되고 있어 요구사항을 충족합니다.",
-      "rejection_reason_code": "",
+      "status": "FAIL",
+      "evidence_text": "상세한 영어 레시피 텍스트가 비디오에 포함되지 않음",
+      "rejection_reason_code": "MISSING_REQUIRED_MENTION",
       "confidence": 0.95
     },
     {
       "item_id": "ITEM_005",
-      "status": "FAIL",
-      "evidence_text": "일반 고객과 직원의 얼굴이 명확히 모자이크/블러 처리되지 않은 것으로 보여 요구사항을 위반합니다.",
-      "rejection_reason_code": "PORTRAIT_RIGHTS_ISSUE",
-      "confidence": 0.85
+      "status": "PASS",
+      "evidence_text": "비디오에 'My hometown pasta', 'Iranian-style chicken pasta' 등 요리 이름이 표시됨",
+      "rejection_reason_code": "",
+      "confidence": 0.98
     },
     {
       "item_id": "ITEM_006",
       "status": "PASS",
-      "evidence_text": "비디오 전반에 걸쳐 자연스러운 상호작용이 관찰되어 요구사항을 충족합니다.",
+      "evidence_text": "'이란식 치킨 파스타'라는 원산지 정보가 비디오에 포함됨",
       "rejection_reason_code": "",
       "confidence": 0.95
     },
     {
       "item_id": "ITEM_007",
-      "status": "PASS",
-      "evidence_text": "한국 해산물 문화에 대한 호기심과 흥분이 비디오에서 잘 표현되고 있어 요구사항을 충족합니다.",
-      "rejection_reason_code": "",
-      "confidence": 0.95
+      "status": "FAIL",
+      "evidence_text": "재료는 일부 보이지만 정확한 계량 정보는 확인되지 않음",
+      "rejection_reason_code": "MISSING_REQUIRED_OBJECT_EXPOSURE",
+      "confidence": 0.85
     },
     {
       "item_id": "ITEM_008",
-      "status": "PASS",
-      "evidence_text": "재미있고 활기찬 반응이 여러 장면에서 포착되어 요구사항을 충족합니다.",
-      "rejection_reason_code": "",
-      "confidence": 0.95
+      "status": "FAIL",
+      "evidence_text": "단계별 지침이 비디오에 명시적으로 표시되지 않음",
+      "rejection_reason_code": "MISSING_REQUIRED_SPOKEN_KEYWORD",
+      "confidence": 0.85
     },
     {
       "item_id": "ITEM_009",
       "status": "PASS",
-      "evidence_text": "모국어로 된 자막이 포함되어 있어 요구사항을 충족합니다.",
+      "evidence_text": "MAH 소스를 파스타에 추가하는 장면이 명확히 보임",
       "rejection_reason_code": "",
       "confidence": 0.95
     },
     {
       "item_id": "ITEM_010",
       "status": "PASS",
-      "evidence_text": "이벤트 이름이 '노량진 수산시장'으로 정확히 표기되고 있어 요구사항을 충족합니다.",
+      "evidence_text": "'This changes everything', 'Spicy. Deep. Addictive.' 등 효과성에 대한 설명이 포함됨",
       "rejection_reason_code": "",
       "confidence": 0.95
     },
     {
       "item_id": "ITEM_011",
-      "status": "HUMAN_REVIEW",
-      "evidence_text": "콘텐츠 사용에 대한 구체적인 정보가 부족하여 평가할 수 없습니다.",
-      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.5
+      "status": "FAIL",
+      "evidence_text": "캡션에 'MAH Sauce is coming to Kickstarter!' 문구가 누락됨",
+      "rejection_reason_code": "MISSING_REQUIRED_PHRASE",
+      "confidence": 0.95
     },
     {
       "item_id": "ITEM_012",
       "status": "HUMAN_REVIEW",
-      "evidence_text": "사전 검토 과정에 대한 정보가 부족하여 평가할 수 없습니다.",
+      "evidence_text": "MAH 소스의 질감에 대한 근접 촬영이 일부 보이나 명확하지 않음",
       "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
-      "confidence": 0.5
+      "confidence": 0.60
+    },
+    {
+      "item_id": "ITEM_013",
+      "status": "HUMAN_REVIEW",
+      "evidence_text": "먹는 장면은 있으나 맛본 후의 만족스러운 반응이 명확하지 않음",
+      "rejection_reason_code": "HUMAN_REVIEW_REQUIRED",
+      "confidence": 0.60
     }
   ]
 }

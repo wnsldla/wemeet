@@ -1,17 +1,19 @@
 {
   "frames": [
     {
-      "frame_id": "FRAME_00001",
+      "frame_id": "FRAME_00010",
       "frame_index": 1,
-      "timestamp_label": "6.533",
-      "visible_text": ["Sam Kim", "샘킴", "Guerra", "chef Sam Kim from Netflix's Culinary Class Wars"],
-      "objects": ["microphone", "camera tripod", "bowl", "container", "spoon", "salt shaker", "bottles", "napkin roll"],
-      "brands_logos": ["Netflix"],
-      "scene": "a cooking demonstration or interview setting with a dark background and various kitchen items on the table.",
-      "actions": ["gesturing with hands", "speaking into microphone"],
-      "visual_style": "bright lighting, clear focus on the subject, and a professional setup for recording."
+      "timestamp_label": "15.367",
+      "visible_text": [],
+      "objects": ["제품 패키지"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "흐릿한 배경에서 제품을 개봉하는 모습",
+      "actions": ["제품 패키지를 개봉함"],
+      "visual_style": "흐릿한 초점"
     }
   ],
-  "video_visual_summary": "The video features Chef Sam Kim from Netflix's Culinary Class Wars, who is speaking and gesturing in front of a dark background with various kitchen items on the table.",
+  "cross_frame_actions": [],
+  "video_visual_summary": "이 영상은 흐릿한 초점으로 인해 제품의 세부 사항을 명확히 확인할 수 없으나, 제품 패키지를 개봉하는 과정을 보여줍니다.",
   "uncertainties": []
 }

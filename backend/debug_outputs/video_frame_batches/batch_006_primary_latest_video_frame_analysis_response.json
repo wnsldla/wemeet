@@ -1,61 +1,55 @@
 {
   "frames": [
     {
-      "frame_id": "FRAME_00001",
-      "frame_index": 1,
-      "timestamp_label": "전달받은 시간 정보",
-      "visible_text": ["de", "first, low-temperature abalone with seaweed sauce"],
-      "objects": ["a person in a white chef's coat", "a stainless steel bowl", "a bottle of oil", "a red measuring cup", "a cutting board with a knife", "a black hand blender"],
-      "brands_logos": ["불확실"],
-      "scene": "a kitchen setting with various cooking ingredients and tools",
-      "actions": ["a chef is preparing food", "the chef is pouring oil into the measuring cup"],
-      "visual_style": "a close-up view of a chef at work, with text providing context for the dish being prepared"
-    },
-    {
       "frame_id": "FRAME_00026",
-      "frame_index": 2,
-      "timestamp_label": "21.2초 부근",
-      "visible_text": ["tenemos", "first, low-temperature abalone with seaweed sauce"],
-      "objects": ["a person in a white chef's coat", "a stainless steel bowl", "a bottle of soy sauce", "a bottle of mirin", "a black hand blender", "a tripod with a camera"],
-      "brands_logos": ["샘표", "대림"],
-      "scene": "a kitchen setting with various cooking ingredients and tools",
-      "actions": ["a chef is preparing food", "the chef is holding a stainless steel bowl"],
-      "visual_style": "a close-up view of a chef at work, with text providing context for the dish being prepared"
+      "frame_index": 1,
+      "timestamp_label": "40초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["포크로 음식을 집어 들고 있음"],
+      "visual_style": "자연스러운 실내 조명"
     },
     {
       "frame_id": "FRAME_00027",
-      "frame_index": 3,
-      "timestamp_label": "21.767초 부근",
-      "visible_text": ["algas", "first, low-temperature abalone with seaweed sauce"],
-      "objects": ["a white plate with a cooked abalone on it", "a creamy sauce"],
-      "brands_logos": ["불확실"],
-      "scene": "a close-up view of a dish being served",
-      "actions": ["the abalone is being presented on a white plate"],
-      "visual_style": "a detailed view of the dish, highlighting its texture and presentation"
+      "frame_index": 2,
+      "timestamp_label": "42초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["포크로 음식을 집어 들고 있음"],
+      "visual_style": "자연스러운 실내 조명"
     },
     {
       "frame_id": "FRAME_00028",
-      "frame_index": 4,
-      "timestamp_label": "23.767초 부근",
-      "visible_text": ["and second, flounder with a creamy oyster and lemon sauce"],
-      "objects": ["a person in a white chef's coat", "a frying pan with flounder pieces", "a green pot with a creamy mixture", "a portable stove", "a pair of black gloves"],
-      "brands_logos": ["불확실"],
-      "scene": "a kitchen setting with various cooking ingredients and tools",
-      "actions": ["a chef is preparing food", "the chef is flipping flounder pieces in a frying pan"],
-      "visual_style": "a close-up view of a chef at work, with text providing context for the dish being prepared"
+      "frame_index": 3,
+      "timestamp_label": "44초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["손가락으로 가리키고 있음"],
+      "visual_style": "자연스러운 실내 조명"
     },
     {
       "frame_id": "FRAME_00029",
-      "frame_index": 5,
-      "timestamp_label": "24.667초 부근",
-      "visible_text": ["lenguado", "and second, flounder with a creamy oyster and lemon sauce"],
-      "objects": ["a person in a white chef's coat", "a clear glass bowl with a creamy mixture", "a table with several white plates", "a person in a black shirt and face mask", "a bunch of green herbs"],
-      "brands_logos": ["불확실"],
-      "scene": "a kitchen setting with various cooking ingredients and tools",
-      "actions": ["a chef is preparing food", "the chef is scooping the creamy mixture from the bowl"],
-      "visual_style": "a close-up view of a chef at work, with text providing context for the dish being prepared"
+      "frame_index": 4,
+      "timestamp_label": "46초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["포크로 음식을 집어 들고 있음"],
+      "visual_style": "자연스러운 실내 조명"
     }
   ],
-  "video_visual_summary": "The video showcases a chef preparing two dishes: low-temperature abalone with seaweed sauce and flounder with a creamy oyster and lemon sauce. The chef is seen in a professional kitchen environment, using various cooking tools and ingredients. The dishes are presented in a detailed manner, emphasizing their textures and flavors.",
+  "cross_frame_actions": [],
+  "video_visual_summary": "이 영상은 주방 환경에서 한국식 바비큐 요리를 즐기는 사람을 보여줍니다. 흰색 벽과 테이블이 배경으로, 펜네 파스타와 고기가 담긴 접시가 놓여 있으며, 포크를 사용해 음식을 먹고 있습니다.",
   "uncertainties": []
 }

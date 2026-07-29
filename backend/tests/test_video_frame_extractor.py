@@ -74,6 +74,23 @@ def test_resolve_ffmpeg_uses_lazy_imageio_fallback(tmp_path, monkeypatch):
     assert resolve_ffmpeg_executable() == str(bundled.resolve())
 
 
+def test_resolve_ffmpeg_uses_local_imageio_binary_fallback(tmp_path, monkeypatch):
+    bundled = _make_executable(tmp_path, "local ffmpeg.exe")
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+
+    def fail_import(_name):
+        raise ImportError("not installed in this interpreter")
+
+    monkeypatch.setattr(importlib, "import_module", fail_import)
+    monkeypatch.setattr(
+        video_frame_extractor,
+        "_resolve_local_imageio_ffmpeg_executable",
+        lambda: str(bundled),
+    )
+
+    assert resolve_ffmpeg_executable() == str(bundled)
+
+
 def test_resolve_ffmpeg_reports_actionable_error_when_unavailable(
     monkeypatch,
 ):
@@ -83,6 +100,11 @@ def test_resolve_ffmpeg_reports_actionable_error_when_unavailable(
         raise ImportError("not installed")
 
     monkeypatch.setattr(importlib, "import_module", fail_import)
+    monkeypatch.setattr(
+        video_frame_extractor,
+        "_resolve_local_imageio_ffmpeg_executable",
+        lambda: None,
+    )
 
     with pytest.raises(
         VideoEvaluationError,

@@ -152,6 +152,31 @@ def _resolve_configured_executable(value: str) -> str | None:
     return str(Path(located).resolve()) if located else None
 
 
+def _resolve_local_imageio_ffmpeg_executable() -> str | None:
+    backend_dir = Path(__file__).resolve().parents[1]
+    candidates = [
+        backend_dir / ".venv" / "Lib" / "site-packages" / "imageio_ffmpeg" / "binaries",
+        *(
+            backend_dir.glob(
+                ".venv/lib/python*/site-packages/imageio_ffmpeg/binaries"
+            )
+        ),
+    ]
+    executable_names = (
+        ["ffmpeg*.exe"]
+        if os.name == "nt"
+        else ["ffmpeg-*", "ffmpeg"]
+    )
+    for binary_dir in candidates:
+        if not binary_dir.is_dir():
+            continue
+        for pattern in executable_names:
+            for executable in sorted(binary_dir.glob(pattern)):
+                if executable.is_file():
+                    return str(executable.resolve())
+    return None
+
+
 def resolve_ffmpeg_executable() -> str:
     invalid_configurations: list[str] = []
     for variable_name in (
@@ -181,6 +206,10 @@ def resolve_ffmpeg_executable() -> str:
         executable = _resolve_configured_executable(str(bundled_executable))
         if executable:
             return executable
+
+    local_bundled_executable = _resolve_local_imageio_ffmpeg_executable()
+    if local_bundled_executable:
+        return local_bundled_executable
 
     configuration_note = (
         f" 확인되지 않은 설정: {', '.join(invalid_configurations)}."

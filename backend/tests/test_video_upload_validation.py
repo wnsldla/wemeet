@@ -13,7 +13,7 @@ def _create_campaign(client) -> int:
         json={
             "name": "업로드 검증 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "앱",
+            "product_names": ["앱"],
         },
     )
     assert response.status_code == 201

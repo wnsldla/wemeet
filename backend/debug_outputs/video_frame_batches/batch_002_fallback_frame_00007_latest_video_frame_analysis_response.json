@@ -1,17 +1,19 @@
 {
   "frames": [
     {
-      "frame_id": "FRAME_00001",
+      "frame_id": "FRAME_00007",
       "frame_index": 1,
-      "timestamp_label": "4.6초",
-      "visible_text": ["entero", "I was invited to spend an entire day with"],
-      "objects": ["people", "market stalls", "signboards", "escalator", "camera equipment"],
-      "brands_logos": ["불확실"],
-      "scene": "a bustling market interior with various stalls and signs in Korean.",
-      "actions": ["walking around", "taking photos", "standing on escalator"],
-      "visual_style": "a candid, real-life scene with natural lighting."
+      "timestamp_label": "9.533",
+      "visible_text": [],
+      "objects": ["손", "플라스틱 용기", "밀가루", "양념된 고기"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "조리 준비 중인 주방 환경",
+      "actions": ["손으로 밀가루를 집어 듬", "양념된 고기를 준비함"],
+      "visual_style": "자연스러운 조명, 일상적인 주방 환경"
     }
   ],
-  "video_visual_summary": "The video showcases a lively market scene filled with people moving about, interacting with the stalls, and capturing moments with their cameras. The atmosphere is vibrant and authentic, highlighting the everyday life of the market.",
+  "cross_frame_actions": [],
+  "video_visual_summary": "이 영상은 요리 준비 과정을 보여주며, 특히 양념된 고기와 밀가루를 사용하는 단계에 초점을 맞추고 있습니다.",
   "uncertainties": []
 }

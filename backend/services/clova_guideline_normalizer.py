@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import httpx
 
-from services.guideline_json import GUIDELINE_JSON_KEYS, to_internal_detection_method
+from services.guideline_json import GUIDELINE_JSON_KEYS
 
 
 PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "guideline_normalization_prompt.txt"
@@ -292,7 +292,8 @@ def parse_normalized_json(content: str) -> list[dict]:
             if extra_keys:
                 details.append(f"추가: {', '.join(extra_keys)}")
             raise ClovaNormalizationError(
-                f"JSON {index}번째 항목의 키가 지정된 18개 필드와 다릅니다. ({'; '.join(details)})",
+                f"JSON {index}번째 항목의 키가 지정된 {len(GUIDELINE_JSON_KEYS)}개 필드와 다릅니다. "
+                f"({'; '.join(details)})",
                 502,
             )
 
@@ -301,18 +302,6 @@ def parse_normalized_json(content: str) -> list[dict]:
         if item_id != expected_item_id:
             raise ClovaNormalizationError(
                 f"item_id는 ITEM_001부터 순서대로 생성되어야 합니다: {item_id}",
-                502,
-            )
-
-        alternative_group_id = _json_string(
-            row,
-            "alternative_group_id",
-            item_id,
-            allow_empty=True,
-        )
-        if alternative_group_id and not re.fullmatch(r"ALT_\d{3}", alternative_group_id):
-            raise ClovaNormalizationError(
-                f"{item_id}의 alternative_group_id 형식이 올바르지 않습니다.",
                 502,
             )
 
@@ -353,36 +342,14 @@ def parse_normalized_json(content: str) -> list[dict]:
         if group not in ALL_GROUPS:
             raise ClovaNormalizationError(f"{item_id}의 group 값이 지원 범위와 다릅니다.", 502)
 
-        detection_method = to_internal_detection_method(
-            _json_string(row, "detection_method", item_id)
-        )
-        if detection_method not in JSON_DETECTION_METHODS:
-            raise ClovaNormalizationError(
-                f"{item_id}의 detection_method 값이 지원 범위와 다릅니다.",
-                502,
-            )
-        if group not in JSON_GROUPS_BY_METHOD[detection_method]:
-            raise ClovaNormalizationError(
-                f"{item_id}의 detection_method와 group 조합이 프롬프트 규칙과 다릅니다.",
-                502,
-            )
-
         critical_flag = row["critical_flag"]
-        need_human_check = row["need_human_check"]
         if not isinstance(critical_flag, bool):
             raise ClovaNormalizationError(f"{item_id}의 critical_flag는 boolean이어야 합니다.", 502)
-        if not isinstance(need_human_check, bool):
-            raise ClovaNormalizationError(
-                f"{item_id}의 need_human_check는 boolean이어야 합니다.",
-                502,
-            )
         if guideline_type != "dont" and critical_flag:
             raise ClovaNormalizationError(
                 f"{item_id}의 do 또는 extra 항목은 critical_flag가 false여야 합니다.",
                 502,
             )
-        if applicable_product == "UNSPECIFIED":
-            need_human_check = True
 
         score_value = row["score_weight"]
         if isinstance(score_value, bool) or not isinstance(score_value, (int, float)):
@@ -398,7 +365,6 @@ def parse_normalized_json(content: str) -> list[dict]:
         normalized.append(
             {
                 "item_id": item_id,
-                "alternative_group_id": alternative_group_id,
                 "source_page": source_page,
                 "guideline_type": guideline_type,
                 "group": group,
@@ -407,10 +373,8 @@ def parse_normalized_json(content: str) -> list[dict]:
                 "requirement_text": requirement_text,
                 "pass_condition": pass_condition,
                 "fail_condition": fail_condition,
-                "detection_method": detection_method,
                 "critical_flag": critical_flag,
                 "score_weight": score_weight,
-                "need_human_check": need_human_check,
             }
         )
     return normalized
@@ -439,7 +403,6 @@ def _external_json_method(value: str) -> str:
 def _json_salvage_defaults() -> dict:
     return {
         "item_id": "ITEM_001",
-        "alternative_group_id": "",
         "source_page": "",
         "original_clause": "",
         "applicable_product": "UNSPECIFIED",
@@ -449,9 +412,7 @@ def _json_salvage_defaults() -> dict:
         "pass_condition": "",
         "fail_condition": "",
         "critical_flag": False,
-        "detection_method": "multimodal_ai",
         "score_weight": 1,
-        "need_human_check": True,
         "is_approved": "",
         "score_awarded": "",
         "evidence_text": "",
@@ -459,29 +420,18 @@ def _json_salvage_defaults() -> dict:
     }
 
 
-def _repair_json_method_group(candidate: dict) -> bool:
+def _repair_json_group(candidate: dict) -> bool:
+    """Normalize the group value in place. Returns True when it was repaired."""
     group_value = candidate.get("group")
-    method_value = candidate.get("detection_method")
     if not isinstance(group_value, str):
         return False
 
     group = _normalize_group(group_value)
-    method = (
-        to_internal_detection_method(method_value)
-        if isinstance(method_value, str)
-        else ""
-    )
-    if group not in ALL_GROUPS:
-        return False
-    if method in JSON_GROUPS_BY_METHOD and group in JSON_GROUPS_BY_METHOD[method]:
+    if group in ALL_GROUPS:
         candidate["group"] = group
-        candidate["detection_method"] = _external_json_method(method)
         return False
 
-    repaired_method = PRIMARY_METHOD_BY_GROUP[group]
-    candidate["group"] = group
-    candidate["detection_method"] = _external_json_method(repaired_method)
-    candidate["need_human_check"] = True
+    candidate["group"] = "specific_action_or_scene"
     return True
 
 
@@ -505,12 +455,6 @@ def _build_editable_salvaged_item(candidate: dict, item_number: int) -> dict:
     group = _normalize_group(_text_or_empty(candidate.get("group")))
     if group not in ALL_GROUPS:
         group = "specific_action_or_scene"
-    method = to_internal_detection_method(
-        _text_or_empty(candidate.get("detection_method"))
-    )
-    if method not in JSON_GROUPS_BY_METHOD or group not in JSON_GROUPS_BY_METHOD[method]:
-        method = PRIMARY_METHOD_BY_GROUP[group]
-
     pass_condition = _text_or_empty(candidate.get("pass_condition"))
     fail_condition = _text_or_empty(candidate.get("fail_condition"))
     if not pass_condition:
@@ -521,10 +465,6 @@ def _build_editable_salvaged_item(candidate: dict, item_number: int) -> dict:
     applicable_product = _text_or_empty(candidate.get("applicable_product"))
     if not _valid_applicable_product(applicable_product):
         applicable_product = "UNSPECIFIED"
-
-    alternative_group_id = _text_or_empty(candidate.get("alternative_group_id"))
-    if alternative_group_id and not re.fullmatch(r"ALT_\d{3}", alternative_group_id):
-        alternative_group_id = ""
 
     source_page_value = candidate.get("source_page", "")
     source_page = (
@@ -542,7 +482,6 @@ def _build_editable_salvaged_item(candidate: dict, item_number: int) -> dict:
 
     return {
         "item_id": f"ITEM_{item_number:03d}",
-        "alternative_group_id": alternative_group_id,
         "source_page": source_page,
         "guideline_type": guideline_type,
         "group": group,
@@ -551,10 +490,8 @@ def _build_editable_salvaged_item(candidate: dict, item_number: int) -> dict:
         "requirement_text": requirement_text,
         "pass_condition": pass_condition,
         "fail_condition": fail_condition,
-        "detection_method": method,
         "critical_flag": critical_flag if guideline_type == "dont" else False,
         "score_weight": 0.5 if guideline_type == "extra" else 1.0,
-        "need_human_check": True,
     }
 
 
@@ -595,9 +532,7 @@ def salvage_normalized_json(content: str) -> list[dict]:
             if candidate[result_key] != "":
                 changed = True
                 candidate[result_key] = ""
-        changed = _repair_json_method_group(candidate) or changed
-        if changed:
-            candidate["need_human_check"] = True
+        changed = _repair_json_group(candidate) or changed
 
         try:
             item = parse_normalized_json(
@@ -737,7 +672,6 @@ def _repair_missing_method_group_row(cells: list[str]) -> dict | None:
         "guideline_type": cells[2],
         "original_clause": cells[3],
         "requirement_text": cells[4],
-        "detection_method": detection_method,
         "group": group,
         "pass_condition": cells[5],
         "fail_condition": cells[6],
@@ -833,7 +767,6 @@ def _repair_split_row(cells: list[str]) -> dict | None:
         "guideline_type": cells[type_index],
         "original_clause": original_clause,
         "requirement_text": requirement_text,
-        "detection_method": method,
         "group": _normalize_group(cells[group_index]),
         "pass_condition": pass_condition,
         "fail_condition": fail_condition,
@@ -926,7 +859,7 @@ def _request_clova_content(base_url: str, model: str, api_key: str, request_body
 def _looks_like_split_sample_hook_extra(item: dict) -> bool:
     if item["guideline_type"] != "extra":
         return False
-    if item["detection_method"] != "multimodal_ai" or item["group"] != "specific_action_or_scene":
+    if item["group"] != "specific_action_or_scene":
         return False
     if item["critical_flag"] or item["score_weight"] != 0.5:
         return False
@@ -1014,7 +947,6 @@ def _repair_mandatory_metadata_rows(item: dict) -> dict:
         return {
             **item,
             "guideline_type": "do",
-            "detection_method": "rule_based",
             "group": "required_phrase",
             "critical_flag": False,
             "score_weight": 1.0,
@@ -1035,17 +967,14 @@ def parse_normalized_csv(content: str) -> list[dict]:
             raise ClovaNormalizationError("item_id는 1부터 빠짐없이 순서대로 생성되어야 합니다.", 502)
 
         guideline_type = _normalize_type(row["guideline_type"])
-        detection_method = _normalize_method(row["detection_method"])
         group = _normalize_group(row["group"])
         critical_value = row["critical_flag"].strip().lower()
         score_value = row["score_weight"].strip()
 
         if guideline_type not in TYPE_MAP:
             raise ClovaNormalizationError(f"지원하지 않는 guideline_type입니다: {row['guideline_type']}", 502)
-        if detection_method not in METHOD_MAP:
-            raise ClovaNormalizationError(f"지원하지 않는 detection_method입니다: {row['detection_method']}", 502)
-        if group not in GROUPS_BY_METHOD[detection_method]:
-            raise ClovaNormalizationError("detection_method와 group의 조합이 프롬프트 규칙과 다릅니다.", 502)
+        if group not in ALL_GROUPS:
+            raise ClovaNormalizationError(f"지원하지 않는 group입니다: {row['group']}", 502)
         if critical_value not in {"true", "false"}:
             raise ClovaNormalizationError("critical_flag는 true 또는 false여야 합니다.", 502)
         critical_flag = critical_value == "true"
@@ -1066,7 +995,6 @@ def parse_normalized_csv(content: str) -> list[dict]:
                 "guideline_type": TYPE_MAP[guideline_type],
                 "original_clause": row["original_clause"].strip(),
                 "requirement_text": row["requirement_text"].strip(),
-                "detection_method": METHOD_MAP[detection_method],
                 "group": group,
                 "pass_condition": row["pass_condition"].strip(),
                 "fail_condition": row["fail_condition"].strip(),
@@ -1094,18 +1022,18 @@ def _build_repair_prompt(malformed_json: str, validation_error: str) -> str:
         "If the validation error says one compound item must be split, split it into independently assessable items and reindex all item_id values.\n"
         "Otherwise do not add, remove, merge, or reinterpret requirements.\n"
         "Return exactly one valid JSON array and no Markdown or code fence.\n"
-        f"Every object must contain exactly these 18 keys: {ordered_keys}.\n"
+        f"Every object must contain exactly these {len(GUIDELINE_JSON_KEYS)} keys: {ordered_keys}.\n"
         "item_id must be ITEM_001, ITEM_002, and so on without gaps.\n"
         "Allowed guideline_type values: do, dont, extra.\n"
         "Explicit prohibitions are dont. Explicitly optional or recommended items are extra. Other direct actionable instructions are do.\n"
         "pass_condition and fail_condition must be non-empty Korean strings with concrete, observable, logically opposite judgment criteria.\n"
         "Do not create pass/fail conditions by prefixing requirement_text with '요구사항 충족:' or '요구사항 미충족:'.\n"
-        "Allowed detection_method values: rule-based, ocr, asr, vision_ai, multimodal_ai.\n"
-        "Use only these method-group pairs: rule-based + video_length/audio_track/required_phrase; "
-        "ocr + required_phrase/on_screen_text; asr + required_mention; "
-        "vision_ai + required_object_exposure/other_brand_exposure/before_after_comparison/portrait_rights/video_filter; "
-        "multimodal_ai + required_phrase/specific_action_or_scene/tone_and_mood/prohibited_expression.\n"
-        "critical_flag and need_human_check must be JSON booleans.\n"
+        "Allowed group values: video_length, audio_track, required_phrase, on_screen_text, "
+        "required_mention, required_object_exposure, other_brand_exposure, "
+        "before_after_comparison, portrait_rights, video_filter, "
+        "specific_action_or_scene, tone_and_mood, prohibited_expression.\n"
+        "Do not include detection_method, need_human_check, or alternative_group_id.\n"
+        "critical_flag must be a JSON boolean.\n"
         "score_weight must be the JSON number 1 for do/dont and 0.5 for extra.\n"
         "is_approved, score_awarded, evidence_text, and rejection_reason_code must be empty strings.\n"
         "Preserve commas inside JSON string values and replace line breaks inside strings with spaces.\n\n"

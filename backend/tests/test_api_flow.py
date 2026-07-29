@@ -17,7 +17,7 @@ def test_complete_demo_flow(client, monkeypatch):
         json={
             "name": "선크림 UGC 캠페인",
             "brand_name": "Carrots Beauty",
-            "product_name": "선크림",
+            "product_names": ["선크림"],
         },
     )
     assert campaign_response.status_code == 201
@@ -92,7 +92,7 @@ def test_video_upload_saves_browser_extracted_frames(client):
         json={
             "name": "프레임 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "앱",
+            "product_names": ["앱"],
         },
     )
     campaign_id = campaign_response.json()["id"]
@@ -127,7 +127,7 @@ def test_video_evaluation_failure_is_saved_and_downloadable(
         json={
             "name": "실패 보존 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "앱",
+            "product_names": ["앱"],
         },
     )
     campaign_id = campaign_response.json()["id"]
@@ -175,7 +175,7 @@ def test_video_without_checklist_still_gets_downloadable_failure_result(client):
         json={
             "name": "체크리스트 없음 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "순샷",
+            "product_names": ["순샷"],
         },
     )
     campaign_id = campaign_response.json()["id"]
@@ -216,7 +216,7 @@ def test_unexpected_frame_error_replaces_stale_sidecar_and_is_downloadable(
         json={
             "name": "예상 밖 오류 보존 테스트",
             "brand_name": "SOONSHOT",
-            "product_name": "앱",
+            "product_names": ["앱"],
         },
     )
     campaign_id = campaign_response.json()["id"]

@@ -1,61 +1,67 @@
 {
   "frames": [
     {
-      "frame_id": "FRAME_00001",
-      "frame_index": 1,
-      "timestamp_label": "전달받은 시간 정보",
-      "visible_text": ["mariscos", "From there, we headed to the Seafood Fair at COEX,"],
-      "objects": ["crabs", "fish tanks", "scale", "ice box", "plastic bags"],
-      "brands_logos": ["COEX"],
-      "scene": "A seafood market with various tanks of crabs and fish.",
-      "actions": ["displaying seafood", "weighing seafood"],
-      "visual_style": "Realistic and colorful, with vibrant blue lighting."
-    },
-    {
       "frame_id": "FRAME_00021",
-      "frame_index": 2,
-      "timestamp_label": "전달받은 시간 정보",
-      "visible_text": ["and that's when the show began!"],
-      "objects": ["crabs", "shells", "pipes", "COEX sign"],
-      "brands_logos": ["COEX"],
-      "scene": "A seafood market with tanks of crabs and shells.",
-      "actions": ["displaying seafood"],
-      "visual_style": "Realistic and colorful, with vibrant blue lighting."
+      "frame_index": 1,
+      "timestamp_label": "32초 부근",
+      "visible_text": [],
+      "objects": ["펜네 파스타", "빨간 양념통"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "식탁 위 음식이 놓여 있고, 사람이 양념을 뿌리고 있음.",
+      "actions": ["양념을 뿌림"],
+      "visual_style": ""
     },
     {
-      "frame_index": 3,
       "frame_id": "FRAME_00022",
-      "timestamp_label": "전달받은 시간 정보",
-      "visible_text": ["espectador", "I got to be a VIP spectator for two incredible dishes"],
-      "objects": ["people", "signs", "VIP lanyard", "shelves with products"],
-      "brands_logos": ["COEX", "Korea Seafood Show 2026"],
-      "scene": "The entrance of the Korea Seafood Show 2026 at COEX.",
-      "actions": ["posing", "walking around"],
-      "visual_style": "Bright and colorful, with pink and purple hues."
+      "frame_index": 2,
+      "timestamp_label": "34초 부근",
+      "visible_text": [],
+      "objects": ["펜네 파스타", "빨간 양념통"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "식탁 위 음식이 놓여 있고, 사람이 양념을 뿌리고 있음.",
+      "actions": ["양념을 뿌림"],
+      "visual_style": ""
     },
     {
-      "frame_index": 4,
       "frame_id": "FRAME_00023",
-      "timestamp_label": "전달받은 시간 정보",
-      "visible_text": ["espectador", "I got to be a VIP spectator for two incredible dishes"],
-      "objects": ["people", "white apron", "black apron", "refrigerator", "products on shelves"],
-      "brands_logos": ["COEX", "Dongwon Seafood House"],
-      "scene": "Inside the seafood exhibition area at COEX.",
-      "actions": ["talking", "preparing food"],
-      "visual_style": "Realistic and colorful, with blue and white color scheme."
+      "frame_index": 3,
+      "timestamp_label": "36초 부근",
+      "visible_text": [],
+      "objects": ["펜네 파스타", "포크"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "식탁 위 음식이 놓여 있고, 사람이 포크를 들고 있음.",
+      "actions": ["포크로 음식을 집음"],
+      "visual_style": ""
     },
     {
-      "frame_index": 5,
       "frame_id": "FRAME_00024",
-      "timestamp_label": "전달받은 시간 정보",
-      "visible_text": ["de", "I got to be a VIP spectator for two incredible dishes"],
-      "objects": ["people", "blue carpet", "refrigerator", "products on shelves"],
-      "brands_logos": ["COEX", "Dongwon Seafood House"],
-      "scene": "Inside the seafood exhibition area at COEX.",
-      "actions": ["walking", "bending down"],
-      "visual_style": "Realistic and colorful, with blue and white color scheme."
+      "frame_index": 4,
+      "timestamp_label": "37초 부근",
+      "visible_text": [],
+      "objects": ["펜네 파스타", "포크"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "식탁 위 음식이 놓여 있고, 사람이 포크를 들고 있음.",
+      "actions": ["포크로 음식을 입에 가져감"],
+      "visual_style": ""
+    },
+    {
+      "frame_id": "FRAME_00025",
+      "frame_index": 5,
+      "timestamp_label": "38초 부근",
+      "visible_text": [],
+      "objects": ["펜네 파스타", "포크"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "식탁 위 음식이 놓여 있고, 사람이 포크를 들고 있음.",
+      "actions": ["포크로 음식을 먹음"],
+      "visual_style": ""
     }
   ],
-  "video_visual_summary": "The video showcases a journey from a bustling seafood market to the grand entrance of the Korea Seafood Show 2026 at COEX, highlighting the vibrant atmosphere and interactions within the exhibition area.",
+  "cross_frame_actions": [],
+  "video_visual_summary": "이 영상은 식탁에서 음식을 준비하고 먹는 사람을 보여줍니다. 펜네 파스타에 빨간 양념을 뿌리고 포크로 음식을 집어 먹는 모습이 담겨 있습니다.",
   "uncertainties": []
 }

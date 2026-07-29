@@ -54,7 +54,11 @@ def _target_keywords(item, campaign) -> list[str]:
         object_terms = [term for term in ("패키지", "로고") if term in item.requirement_text]
         if object_terms:
             return object_terms
-    return [campaign.product_name] if campaign.product_name else []
+    return [
+        str(name).strip()
+        for name in (getattr(campaign, "product_names", None) or [])
+        if str(name).strip()
+    ]
 
 
 def _evaluate_length(item, video) -> EvaluationOutcome:
@@ -90,16 +94,26 @@ def _evaluate_length(item, video) -> EvaluationOutcome:
     )
 
 
+# Which extracted evidence field each group is judged against, its failure code,
+# and whether an empty field means "cannot judge" rather than "absent".
+EVIDENCE_SOURCE_BY_GROUP = {
+    "required_mention": ("transcript_text", "MISSING_REQUIRED_MENTION", True),
+    "on_screen_text": ("ocr_text", "MISSING_ON_SCREEN_TEXT", True),
+    "audio_track": ("transcript_text", "INVALID_AUDIO_TRACK", True),
+    "required_object_exposure": (
+        "detected_objects_text",
+        "MISSING_REQUIRED_OBJECT_EXPOSURE",
+        True,
+    ),
+    "required_phrase": ("caption_text", "MISSING_REQUIRED_PHRASE", False),
+}
+
+
 def evaluate_item(item, video, campaign) -> EvaluationOutcome:
-    method = item.detection_method
     group = item.group
     requirement = item.requirement_text
 
-    if (
-        getattr(item, "need_human_check", False)
-        or method in {"human_review", "multimodal_ai"}
-        or group == "tone_and_mood"
-    ):
+    if group == "tone_and_mood":
         return _review(f"'{requirement}' 항목은 MVP의 텍스트 규칙만으로 판단할 수 없어 사람 검수가 필요합니다.")
 
     if group == "video_length":
@@ -138,26 +152,20 @@ def evaluate_item(item, video, campaign) -> EvaluationOutcome:
             return _failure(item, f"입력 텍스트에서 금지 표현 '{found}'이 발견되었습니다.", "PROHIBITED_EXPRESSION", 0.9)
         return _success(item, f"입력 텍스트에서 금지 표현({', '.join(targets)})이 발견되지 않았습니다.", 0.85)
 
+    evidence_source = EVIDENCE_SOURCE_BY_GROUP.get(group)
+    if evidence_source is None:
+        return _review(
+            f"'{group}' 항목은 MVP의 텍스트 규칙만으로 판단할 수 없어 사람 검수가 필요합니다."
+        )
+
     targets = _target_keywords(item, campaign)
     if not targets:
         return _review("평가에 사용할 핵심 키워드를 추출할 수 없습니다.")
 
-    if method == "asr":
-        source_name, source = "transcript_text", _normalized(video.transcript_text)
-        reason = "MISSING_REQUIRED_MENTION"
-    elif method == "ocr":
-        source_name, source = "ocr_text", _normalized(video.ocr_text)
-        reason = "MISSING_ON_SCREEN_TEXT"
-    elif method == "vision_ai":
-        source_name, source = "detected_objects_text", _normalized(video.detected_objects_text)
-        reason = "MISSING_REQUIRED_OBJECT_EXPOSURE"
-    elif method == "rule_based":
-        source_name, source = "caption_text", _normalized(video.caption_text)
-        reason = "MISSING_REQUIRED_PHRASE"
-    else:
-        return _review(f"지원하지 않는 평가 방식 '{method}'입니다.")
+    source_name, reason, requires_evidence = evidence_source
+    source = _normalized(getattr(video, source_name, ""))
 
-    if method in {"asr", "ocr", "vision_ai"} and not source:
+    if requires_evidence and not source:
         return _review(
             f"{source_name}가 비어 있어 필수 요구사항의 충족 여부를 판단할 수 없습니다."
         )

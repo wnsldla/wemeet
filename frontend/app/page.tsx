@@ -10,6 +10,11 @@ import { API_BASE_URL, fetchJson } from "@/lib/api";
 import type { Campaign } from "@/lib/types";
 
 
+function productNamesText(campaign: Campaign) {
+  return campaign.product_names.join(", ");
+}
+
+
 export default function DashboardPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [selectedCampaignId, setSelectedCampaignId] = useState<number | null>(null);
@@ -104,7 +109,7 @@ export default function DashboardPage() {
           const normalizedQuery = query.trim().toLowerCase();
           const visibleCampaigns = normalizedQuery
             ? campaigns.filter((campaign) =>
-                [campaign.name, campaign.brand_name, campaign.product_name]
+                [campaign.name, campaign.brand_name, ...campaign.product_names]
                   .some((field) => field.toLowerCase().includes(normalizedQuery)),
               )
             : campaigns;
@@ -123,7 +128,7 @@ export default function DashboardPage() {
               <Link href={`/campaigns/${campaign.id}`} className="campaign-card">
                 <div className="campaign-card-top"><span className="campaign-index">#{String(campaign.id).padStart(3, "0")}</span></div>
                 <h2>{campaign.name}</h2><p>{campaign.brand_name}</p>
-                <div className="product-tag">평가 제품 · {campaign.product_name}</div>
+                <div className="product-tag">평가 제품 · {productNamesText(campaign)}</div>
                 <small>{new Date(campaign.created_at).toLocaleDateString("ko-KR")}</small>
               </Link>
               <CampaignDeleteButton

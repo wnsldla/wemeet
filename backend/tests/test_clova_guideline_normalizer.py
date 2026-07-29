@@ -21,7 +21,6 @@ VALID_CSV = """item_id,source_page,guideline_type,original_clause,requirement_te
 VALID_JSON_ITEMS = [
     {
         "item_id": "ITEM_001",
-        "alternative_group_id": "",
         "source_page": "2",
         "original_clause": "The video must be at least 30 seconds long.",
         "applicable_product": "ALL",
@@ -31,9 +30,7 @@ VALID_JSON_ITEMS = [
         "pass_condition": "영상의 전체 재생 시간이 30초 이상이다.",
         "fail_condition": "영상의 전체 재생 시간이 30초 미만이다.",
         "critical_flag": False,
-        "detection_method": "rule-based",
         "score_weight": 1,
-        "need_human_check": False,
         "is_approved": "",
         "score_awarded": "",
         "evidence_text": "",
@@ -41,7 +38,6 @@ VALID_JSON_ITEMS = [
     },
     {
         "item_id": "ITEM_002",
-        "alternative_group_id": "",
         "source_page": "3",
         "original_clause": "Do not show competitor logos.",
         "applicable_product": "product1",
@@ -51,9 +47,7 @@ VALID_JSON_ITEMS = [
         "pass_condition": "영상 전체에서 경쟁사 로고가 확인되지 않는다.",
         "fail_condition": "영상에서 경쟁사 로고가 한 번 이상 확인된다.",
         "critical_flag": True,
-        "detection_method": "vision_ai",
         "score_weight": 1,
-        "need_human_check": True,
         "is_approved": "",
         "score_awarded": "",
         "evidence_text": "",
@@ -61,7 +55,6 @@ VALID_JSON_ITEMS = [
     },
     {
         "item_id": "ITEM_003",
-        "alternative_group_id": "ALT_001",
         "source_page": "5",
         "original_clause": "Keeping the mood bright and natural is recommended.",
         "applicable_product": "UNSPECIFIED",
@@ -71,9 +64,7 @@ VALID_JSON_ITEMS = [
         "pass_condition": "영상에서 밝고 자연스러운 분위기가 일관되게 느껴진다.",
         "fail_condition": "밝고 자연스러운 분위기가 확인되지 않지만 필수 가이드 위반은 아니다.",
         "critical_flag": False,
-        "detection_method": "multimodal_ai",
         "score_weight": 0.5,
-        "need_human_check": True,
         "is_approved": "",
         "score_awarded": "",
         "evidence_text": "",
@@ -87,10 +78,7 @@ def test_parse_normalized_json_maps_prompt_schema_to_internal_fields():
     items = parse_normalized_json(VALID_JSON)
 
     assert [item["item_id"] for item in items] == ["ITEM_001", "ITEM_002", "ITEM_003"]
-    assert items[0]["detection_method"] == "rule_based"
     assert items[1]["applicable_product"] == "product1"
-    assert items[2]["alternative_group_id"] == "ALT_001"
-    assert items[2]["need_human_check"] is True
     assert items[0]["pass_condition"] == "영상의 전체 재생 시간이 30초 이상이다."
     assert items[0]["fail_condition"] == "영상의 전체 재생 시간이 30초 미만이다."
 
@@ -128,8 +116,6 @@ def test_parse_normalized_json_accepts_legacy_vision_ai_pair():
     items = json.loads(VALID_JSON)
 
     parsed = parse_normalized_json(json.dumps(items, ensure_ascii=False))
-
-    assert parsed[1]["detection_method"] == "vision_ai"
     assert parsed[1]["group"] == "other_brand_exposure"
 
 
@@ -142,22 +128,28 @@ def test_parse_normalized_json_accepts_metadata_required_phrase_pair():
             "requirement_text": "게시물 캡션에 #brand를 포함해야 한다.",
             "pass_condition": "게시물 캡션에서 #brand가 확인된다.",
             "fail_condition": "게시물 캡션에 #brand가 없다.",
-            "detection_method": "rule-based",
         }
     )
 
     parsed = parse_normalized_json(json.dumps([item], ensure_ascii=False))
-
-    assert parsed[0]["detection_method"] == "rule_based"
     assert parsed[0]["group"] == "required_phrase"
 
 
-def test_parse_normalized_json_rejects_invalid_method_group_pair():
+def test_parse_normalized_json_rejects_unknown_group():
     items = json.loads(VALID_JSON)
-    items[0]["detection_method"] = "ocr"
+    items[0]["group"] = "not_a_real_group"
 
-    with pytest.raises(ClovaNormalizationError, match="조합"):
+    with pytest.raises(ClovaNormalizationError, match="group"):
         parse_normalized_json(json.dumps(items, ensure_ascii=False))
+
+
+def test_parse_normalized_json_rejects_removed_legacy_keys():
+    for removed_key in ("detection_method", "need_human_check", "alternative_group_id"):
+        items = json.loads(VALID_JSON)
+        items[0][removed_key] = "ocr"
+
+        with pytest.raises(ClovaNormalizationError, match=removed_key):
+            parse_normalized_json(json.dumps(items, ensure_ascii=False))
 
 
 def test_salvage_normalized_json_keeps_all_items_and_repairs_only_bad_pairs():
@@ -177,11 +169,8 @@ def test_salvage_normalized_json_keeps_all_items_and_repairs_only_bad_pairs():
         "ITEM_002",
         "ITEM_003",
     ]
-    assert salvaged[0]["detection_method"] == "rule_based"
     assert salvaged[0]["group"] == "video_length"
-    assert salvaged[2]["detection_method"] == "multimodal_ai"
     assert salvaged[2]["group"] == "tone_and_mood"
-    assert salvaged[0]["need_human_check"] is True
     assert [
         (item["pass_condition"], item["fail_condition"])
         for item in salvaged
@@ -197,7 +186,6 @@ def test_salvage_normalized_json_keeps_unrepairable_item_editable():
     assert len(salvaged) == 3
     assert salvaged[1]["item_id"] == "ITEM_002"
     assert salvaged[1]["original_clause"] == items[1]["original_clause"]
-    assert salvaged[1]["need_human_check"] is True
     assert salvaged[1]["pass_condition"].startswith("사람이 다음 요구사항")
 
 
@@ -206,7 +194,6 @@ def test_parse_normalized_csv_maps_prompt_values_to_internal_values():
 
     assert [item["item_id"] for item in items] == ["1", "2", "3"]
     assert [item["guideline_type"] for item in items] == ["do", "dont", "extra"]
-    assert items[0]["detection_method"] == "asr"
     assert items[1]["critical_flag"] is True
     assert items[2]["score_weight"] == 0.5
 
@@ -227,9 +214,6 @@ def test_parse_normalized_csv_accepts_prompt_method_values_and_human_review():
 
     items = parse_normalized_csv(csv_content)
 
-    assert items[0]["detection_method"] == "rule_based"
-    assert items[1]["detection_method"] == "human_review"
-
 
 def test_parse_normalized_csv_rejects_group_method_mismatch():
     invalid = VALID_CSV.replace("asr,required_mention", "asr,video_length", 1)
@@ -247,7 +231,6 @@ def test_parse_normalized_csv_repairs_unquoted_commas_in_text_fields():
 
     assert len(items) == 1
     assert items[0]["guideline_type"] == "extra"
-    assert items[0]["detection_method"] == "multimodal_ai"
     assert items[0]["group"] == "specific_action_or_scene"
     assert "quick, addictive" in items[0]["original_clause"]
 
@@ -258,8 +241,6 @@ def test_parse_normalized_csv_repairs_shifted_detection_method_column():
 """
 
     items = parse_normalized_csv(csv_content)
-
-    assert items[0]["detection_method"] == "multimodal_ai"
     assert items[0]["requirement_text"].startswith("빠르고 중독성 있는")
     assert "(참고용)" in items[0]["original_clause"]
 
@@ -309,8 +290,6 @@ def test_parse_normalized_csv_repairs_missing_method_and_group():
 """
 
     items = parse_normalized_csv(csv_content)
-
-    assert items[0]["detection_method"] == "multimodal_ai"
     assert items[0]["group"] == "tone_and_mood"
     assert items[0]["pass_condition"] == "영상의 톤이 가볍고 자연스러우며 반응 기반임"
 
@@ -321,8 +300,6 @@ def test_parse_normalized_csv_repairs_invalid_method_group_pair_when_group_is_cl
 """
 
     items = parse_normalized_csv(csv_content)
-
-    assert items[0]["detection_method"] == "vision_ai"
     assert items[0]["group"] == "other_brand_exposure"
 
 
@@ -332,8 +309,6 @@ def test_parse_normalized_csv_repairs_video_track_group_for_app_mention_timing()
 """
 
     items = parse_normalized_csv(csv_content)
-
-    assert items[0]["detection_method"] == "multimodal_ai"
     assert items[0]["group"] == "specific_action_or_scene"
 
 
@@ -346,7 +321,6 @@ def test_parse_normalized_csv_repairs_must_tag_and_hashtag_rows():
     items = parse_normalized_csv(csv_content)
 
     assert [item["guideline_type"] for item in items] == ["do", "do"]
-    assert [item["detection_method"] for item in items] == ["rule_based", "rule_based"]
     assert [item["group"] for item in items] == ["required_phrase", "required_phrase"]
     assert [item["score_weight"] for item in items] == [1.0, 1.0]
 
@@ -362,7 +336,6 @@ If you love fast, bingeable K-drama moments, these are for you.,빠르고 중독
     items = parse_normalized_csv(csv_content)
 
     assert len(items) == 2
-    assert items[0]["detection_method"] == "multimodal_ai"
     assert "anytime, anywhere" in items[0]["original_clause"]
     assert items[1]["item_id"] == "2"
 
@@ -490,8 +463,6 @@ def test_normalize_with_clova_salvages_items_when_repair_still_fails(monkeypatch
 
     assert len(calls) == 2
     assert len(items) == len(VALID_JSON_ITEMS)
-    assert items[0]["detection_method"] == "rule_based"
-    assert items[0]["need_human_check"] is True
     assert items[1]["original_clause"] == VALID_JSON_ITEMS[1]["original_clause"]
 
 
@@ -518,7 +489,6 @@ def test_normalize_with_clova_salvages_raw_items_when_repair_request_fails(monke
 
     assert len(calls) == 2
     assert len(items) == len(VALID_JSON_ITEMS)
-    assert items[0]["detection_method"] == "rule_based"
     assert items[1]["original_clause"] == VALID_JSON_ITEMS[1]["original_clause"]
 
 
@@ -566,7 +536,6 @@ def test_normalize_with_clova_repairs_simple_split_csv_locally(monkeypatch):
     assert len(items) == 1
     assert len(calls) == 1
     assert items[0]["original_clause"] == "Original clause has, a comma"
-    assert items[0]["detection_method"] == "asr"
 
 
 def test_repair_prompt_requires_the_json_schema():
@@ -576,20 +545,32 @@ def test_repair_prompt_requires_the_json_schema():
     )
 
     assert "one JSON array" in prompt
-    assert "exactly these 18 keys" in prompt
-    assert "alternative_group_id" in prompt
-    assert "vision_ai" in prompt
+    assert "exactly these 15 keys" in prompt
+    assert "Allowed group values" in prompt
+    assert "Do not include detection_method, need_human_check, or alternative_group_id." in prompt
 
 
-def test_normalization_prompt_keeps_legacy_coverage_rules_with_json_output():
+def test_normalization_prompt_matches_the_parsed_schema():
     prompt = clova_guideline_normalizer.PROMPT_PATH.read_text(encoding="utf-8")
 
     assert "Return exactly one valid JSON array and nothing else." in prompt
     assert "Every object must contain exactly these keys in this exact order:" in prompt
-    assert "Step 10: Perform a coverage audit" in prompt
-    assert "Post caption, hashtag, and account-tag requirements use rule-based + required_phrase." in prompt
-    assert "vision_ai + required_object_exposure" in prompt
-    assert "HARD EXCLUSION GATE" not in prompt
-    assert "need_human_check" in prompt
+    assert "Step 11: Coverage audit" in prompt
+    assert "No object contains detection_method or need_human_check." in prompt
+    assert "alternative_group_id" not in prompt
+    assert "hashtags, @mentions, account tagging" in prompt
     assert "pass_condition" in prompt
     assert "fail_condition" in prompt
+
+
+def test_normalization_prompt_key_list_matches_guideline_json_keys():
+    from services.guideline_json import GUIDELINE_JSON_KEYS
+
+    prompt = clova_guideline_normalizer.PROMPT_PATH.read_text(encoding="utf-8")
+    schema_block = prompt.split(
+        "Every object must contain exactly these keys in this exact order:"
+    )[1].split("]")[0]
+
+    assert [key for key in GUIDELINE_JSON_KEYS if f'"{key}"' in schema_block] == list(
+        GUIDELINE_JSON_KEYS
+    )

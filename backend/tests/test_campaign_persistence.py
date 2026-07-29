@@ -1,5 +1,8 @@
 import csv
 import io
+import json
+
+from sqlalchemy import create_engine, inspect, text
 
 from services.guideline_json import GUIDELINE_JSON_KEYS
 
@@ -10,7 +13,7 @@ def create_campaign(client):
         json={
             "name": "여름 캠페인",
             "brand_name": "테스트 브랜드",
-            "product_name": "선크림",
+            "product_names": ["선크림"],
         },
     )
     assert response.status_code == 201
@@ -23,31 +26,88 @@ def test_campaign_optional_evaluation_metadata_can_be_saved_and_updated(client):
         json={
             "name": "시장 방문 캠페인",
             "brand_name": "테스트 브랜드",
-            "product_name": "바디워시",
-            "creator_native_language": "스페인어",
-            "official_event_name": "Noryangjin Global Seafood Festival 2026",
+            "product_names": ["바디워시"],
         },
     )
 
     assert created.status_code == 201
     campaign = created.json()
-    assert campaign["creator_native_language"] == "스페인어"
-    assert campaign["official_event_name"] == "Noryangjin Global Seafood Festival 2026"
 
     updated = client.put(
         f"/campaigns/{campaign['id']}",
         json={
             "name": campaign["name"],
             "brand_name": campaign["brand_name"],
-            "product_name": campaign["product_name"],
-            "creator_native_language": "영어",
-            "official_event_name": "",
+            "product_names": campaign["product_names"],
         },
     )
 
     assert updated.status_code == 200
-    assert updated.json()["creator_native_language"] == "영어"
-    assert updated.json()["official_event_name"] == ""
+
+
+def test_campaign_supports_multiple_product_names(client):
+    created = client.post(
+        "/campaigns",
+        json={
+            "name": "멀티 제품 캠페인",
+            "brand_name": "테스트 브랜드",
+            "product_names": ["Orange Carrot Serum", "Orange Carrot Cream", "선세럼"],
+        },
+    )
+
+    assert created.status_code == 201
+    assert created.json()["product_names"] == [
+        "Orange Carrot Serum",
+        "Orange Carrot Cream",
+        "선세럼",
+    ]
+
+    rejected = client.post(
+        "/campaigns",
+        json={
+            "name": "너무 많은 제품",
+            "brand_name": "테스트 브랜드",
+            "product_names": ["A", "B", "C", "D"],
+        },
+    )
+
+    assert rejected.status_code == 422
+
+
+def test_legacy_product_name_is_backfilled_to_product_names(tmp_path, monkeypatch):
+    import database
+
+    legacy_engine = create_engine(f"sqlite:///{(tmp_path / 'legacy.db').as_posix()}")
+    with legacy_engine.begin() as connection:
+        connection.execute(
+            text(
+                "CREATE TABLE campaigns ("
+                "id INTEGER PRIMARY KEY, "
+                "name VARCHAR(200), "
+                "brand_name VARCHAR(200), "
+                "product_name VARCHAR(200)"
+                ")"
+            )
+        )
+        connection.execute(
+            text(
+                "INSERT INTO campaigns (id, name, brand_name, product_name) "
+                "VALUES (1, 'Legacy', 'Brand', 'Serum / Cream and Mist')"
+            )
+        )
+
+    monkeypatch.setattr(database, "engine", legacy_engine)
+    database._migrate_campaign_products()
+
+    columns = {column["name"] for column in inspect(legacy_engine).get_columns("campaigns")}
+    assert "product_name" not in columns
+    assert "product_names" in columns
+    with legacy_engine.connect() as connection:
+        product_names = connection.execute(
+            text("SELECT product_names FROM campaigns WHERE id = 1")
+        ).scalar_one()
+    assert json.loads(product_names) == ["Serum", "Cream", "Mist"]
+    legacy_engine.dispose()
 
 
 def test_guideline_source_is_saved_per_campaign(client):
@@ -134,7 +194,6 @@ def test_normalized_guidelines_csv_contains_latest_saved_values(client):
                     "guideline_type",
                     "original_clause",
                     "group",
-                    "detection_method",
                     "pass_condition",
                     "fail_condition",
                     "critical_flag",
@@ -176,16 +235,13 @@ def test_normalized_guidelines_json_contains_prompt_schema_and_latest_edits(clie
                     "original_clause",
                     "requirement_text",
                     "group",
-                    "detection_method",
                     "pass_condition",
                     "fail_condition",
                     "critical_flag",
                     "score_weight",
                 )
             },
-            "alternative_group_id": "ALT_001",
             "applicable_product": "product1",
-            "need_human_check": True,
         },
     )
     assert update_response.status_code == 200
@@ -199,9 +255,7 @@ def test_normalized_guidelines_json_contains_prompt_schema_and_latest_edits(clie
     )
     rows = response.json()
     assert list(rows[0]) == GUIDELINE_JSON_KEYS
-    assert rows[0]["alternative_group_id"] == "ALT_001"
     assert rows[0]["applicable_product"] == "product1"
-    assert rows[0]["need_human_check"] is True
     assert rows[0]["is_approved"] == ""
     assert rows[0]["pass_condition"] == item["pass_condition"]
     assert rows[0]["fail_condition"] == item["fail_condition"]
@@ -283,7 +337,6 @@ def test_document_normalization_saves_text_and_items(client, monkeypatch):
                 "guideline_type": "do",
                 "original_clause": "제품명을 언급해야 한다.",
                 "requirement_text": "영상 내 제품명을 1회 이상 언급해야 함",
-                "detection_method": "asr",
                 "group": "required_mention",
                 "pass_condition": "제품명이 음성으로 1회 이상 언급됨",
                 "fail_condition": "제품명이 음성으로 언급되지 않음",

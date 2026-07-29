@@ -20,7 +20,6 @@ def make_item(item_id: str = "1", **overrides):
         "guideline_type": "do",
         "original_clause": "Mention the product",
         "requirement_text": "제품명을 영상에서 언급해야 한다.",
-        "detection_method": "asr",
         "group": "required_mention",
         "pass_condition": "제품명이 언급됨",
         "fail_condition": "제품명이 언급되지 않음",
@@ -50,9 +49,7 @@ campaign = SimpleNamespace(
     id=3,
     name="여름 캠페인",
     brand_name="테스트 브랜드",
-    product_name="선크림",
-    creator_native_language="스페인어",
-    official_event_name="Noryangjin Global Seafood Festival 2026",
+    product_names=["선크림"],
 )
 
 
@@ -69,8 +66,6 @@ def test_build_messages_contains_normalized_guideline_and_video_evidence_json():
     assert '"pass_condition": "제품명이 언급됨"' in messages[1]["content"]
     assert '"fail_condition": "제품명이 언급되지 않음"' in messages[1]["content"]
     assert '"transcript_text": "선크림을 소개합니다."' in messages[1]["content"]
-    assert '"creator_native_language": "스페인어"' in messages[1]["content"]
-    assert '"official_event_name": "Noryangjin Global Seafood Festival 2026"' in messages[1]["content"]
 
 
 def test_build_messages_passes_visual_timeline_as_json_object():

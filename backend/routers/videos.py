@@ -442,35 +442,33 @@ def _save_failed_evaluation(
     db.execute(delete(models.VideoResult).where(models.VideoResult.video_id == video_id))
     db.flush()
 
+    item_results: list[models.ItemResult] = []
     for item in items:
-        db.add(
-            models.ItemResult(
-                video_id=video_id,
-                guideline_item_id=item.id,
-                status="HUMAN_REVIEW",
-                is_approved=False,
-                score_awarded=0.0,
-                evidence_text=(
-                    "영상 자동 평가가 완료되지 않아 이 항목을 사람 검수로 전환했습니다. "
-                    f"실패 사유: {error_detail}"
-                ),
-                rejection_reason_code="VIDEO_EVALUATION_FAILED",
-                needs_human_review=True,
-                confidence=0.0,
-            )
+        item_result = models.ItemResult(
+            video_id=video_id,
+            guideline_item_id=item.id,
+            status="HUMAN_REVIEW",
+            is_approved=False,
+            score_awarded=0.0,
+            evidence_text=(
+                "영상 자동 평가가 완료되지 않아 이 항목을 사람 검수로 전환했습니다. "
+                f"실패 사유: {error_detail}"
+            ),
+            rejection_reason_code="VIDEO_EVALUATION_FAILED",
+            needs_human_review=True,
+            confidence=0.0,
         )
+        db.add(item_result)
+        item_results.append(item_result)
+    db.flush()
 
-    required_max = sum(
-        float(item.score_weight)
-        for item in items
-        if item.guideline_type in {"do", "dont"}
-    )
+    score = calculate_score(items, item_results) if items else None
     db.add(
         models.VideoResult(
             video_id=video_id,
-            required_max=required_max,
-            required_completion_rate=0.0,
-            score=0.0,
+            required_max=score.required_max if score else 0.0,
+            required_completion_rate=score.required_completion_rate if score else 0.0,
+            score=score.score if score else 0.0,
             final_verdict="human_review",
             main_rejection_reason_codes=json.dumps(
                 ["VIDEO_EVALUATION_FAILED"],
@@ -784,7 +782,7 @@ def analyze(
     try:
         evidence_path.unlink(missing_ok=True)
         stale_evidence_cleared = True
-        enrich_video_evidence(video)
+        enrich_video_evidence(video, list(items))
         frame_evidence_ready = evidence_path.is_file()
         db.flush()
         evaluation_outcomes = analyze_video(

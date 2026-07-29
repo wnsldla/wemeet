@@ -92,13 +92,7 @@ def build_video_evidence(video, campaign) -> dict:
             "id": campaign.id,
             "name": campaign.name,
             "brand_name": campaign.brand_name,
-            "product_name": campaign.product_name,
-            "creator_native_language": getattr(
-                campaign, "creator_native_language", ""
-            )
-            or "",
-            "official_event_name": getattr(campaign, "official_event_name", "")
-            or "",
+            "product_names": list(getattr(campaign, "product_names", None) or []),
         },
         "video": {
             "id": video.id,

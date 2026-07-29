@@ -1,17 +1,55 @@
 {
   "frames": [
     {
-      "frame_id": "FRAME_00001",
+      "frame_id": "FRAME_00026",
       "frame_index": 1,
-      "timestamp_label": "46.2초",
-      "visible_text": ["Nos vemos en Corea", "See you in Korea"],
-      "objects": ["사람", "가방", "이름표", "배경 현수막"],
-      "brands_logos": ["KOREA SEAFOOD SHOW", "한국수산무역협회", "수협중앙회", "해양수산부"],
-      "scene": "전시회 또는 컨벤션 센터 내부",
-      "actions": ["손 흔들기", "사진 찍기"],
-      "visual_style": "밝고 활기찬 분위기"
+      "timestamp_label": "40초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["포크로 음식을 집어 들고 있음"],
+      "visual_style": "자연스러운 실내 조명"
+    },
+    {
+      "frame_id": "FRAME_00027",
+      "frame_index": 2,
+      "timestamp_label": "42초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["포크로 음식을 집어 들고 있음"],
+      "visual_style": "자연스러운 실내 조명"
+    },
+    {
+      "frame_id": "FRAME_00028",
+      "frame_index": 3,
+      "timestamp_label": "44초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["손가락으로 가리키고 있음"],
+      "visual_style": "자연스러운 실내 조명"
+    },
+    {
+      "frame_id": "FRAME_00029",
+      "frame_index": 4,
+      "timestamp_label": "46초 부근",
+      "visible_text": ["Korean BBQ heat in my kitchen"],
+      "objects": ["펜네 파스타", "포크", "접시", "음식 그릇"],
+      "product_candidates": [],
+      "brands_logos": [],
+      "scene": "하얀색 벽과 테이블이 있는 주방 환경",
+      "actions": ["포크로 음식을 집어 들고 있음"],
+      "visual_style": "자연스러운 실내 조명"
     }
   ],
-  "video_visual_summary": "두 사람이 전시회나 컨벤션에서 한국어로 'See you in Korea'라는 문구와 함께 손 흔드는 모습.",
+  "cross_frame_actions": [],
+  "video_visual_summary": "이 영상은 주방 환경에서 한국식 바비큐 요리를 즐기는 사람을 보여줍니다. 흰색 벽과 테이블이 배경으로, 펜네 파스타와 고기가 담긴 접시가 놓여 있으며, 포크를 사용해 음식을 먹고 있습니다.",
   "uncertainties": []
 }
